@@ -64,7 +64,8 @@ return [
 ],
 'msg91' => [
     'auth_key' => env('MSG91_AUTH_KEY'),
-    'integrated_number' => env('MSG91_WHATSAPP_NUMBER'),
+    // The approved salon sender is fixed; customer recipients are always dynamic.
+    'integrated_number' => '918072617168',
     'invoice_template' => env('MSG91_WHATSAPP_INVOICE_TEMPLATE'),
     'invoice_template_id' => env('MSG91_WHATSAPP_INVOICE_TEMPLATE_ID'),
     'invoice_language' => env('MSG91_WHATSAPP_INVOICE_LANGUAGE', 'en'),

@@ -30,7 +30,7 @@ class MSG91InvoiceDeliveryTest extends TestCase
             'app.url' => 'https://5star.sushako.in',
             'services.whatsapp.billing_provider' => 'msg91',
             'services.msg91.auth_key' => 'test-auth-key',
-            'services.msg91.integrated_number' => '918000000000',
+            'services.msg91.integrated_number' => '918072617168',
             'services.msg91.invoice_template' => 'salonos_invoice_utility',
             'services.msg91.invoice_template_id' => 'test-template-id',
             'services.msg91.invoice_language' => 'en',
@@ -157,14 +157,54 @@ class MSG91InvoiceDeliveryTest extends TestCase
             $data = $request->data();
             $dynamicValue = data_get($data, 'payload.template.to_and_components.0.components.button_1.value');
             return $request->hasHeader('authkey', 'test-auth-key')
-                && data_get($data, 'integrated_number') === '918000000000'
+                && data_get($data, 'integrated_number') === '918072617168'
                 && data_get($data, 'payload.template.name') === 'salonos_invoice_utility'
                 && data_get($data, 'payload.template.to_and_components.0.components.body_1.value') === 'A Customer'
                 && data_get($data, 'payload.template.to_and_components.0.components.body_2.value') === 'INV-TEST-1'
                 && data_get($data, 'payload.template.to_and_components.0.components.body_4.value') === '125.00'
+                && data_get($data, 'payload.template.to_and_components.0.components.body_5.value') === 'Paid'
+                && data_get($data, 'payload.template.to_and_components.0.to.0') === '919876543210'
                 && data_get($data, 'payload.template.to_and_components.0.components.button_1.subtype') === 'url'
                 && config('services.msg91.invoice_url_prefix').$dynamicValue === $url;
         });
+    }
+
+    public function test_two_invoices_are_sent_only_to_their_own_customers_with_their_own_links(): void
+    {
+        Http::fake(['control.msg91.com/*' => Http::sequence()
+            ->push(['status' => 'success', 'hasError' => false, 'request_id' => 'invoice-a-ref'], 200)
+            ->push(['status' => 'success', 'hasError' => false, 'request_id' => 'invoice-b-ref'], 200)]);
+
+        $first = $this->bill('9876543210', 'INV-A');
+        $second = $this->bill('9123456789', 'INV-B');
+        Storage::disk('local')->put($first->invoice_pdf_path, '%PDF-1.7 A');
+        Storage::disk('local')->put($second->invoice_pdf_path, '%PDF-1.7 B');
+        $firstUrl = app(InvoiceAccessLinkService::class)->issueOrRetrieve($first);
+        $secondUrl = app(InvoiceAccessLinkService::class)->issueOrRetrieve($second);
+        $firstNotice = $this->notification($first);
+        $secondNotice = $this->notification($second);
+
+        $service = app(MSG91WhatsAppInvoiceService::class);
+        $this->assertTrue($service->send($firstNotice, $firstUrl));
+        $this->assertTrue($service->send($secondNotice, $secondUrl));
+
+        $this->assertSame('919876543210', $firstNotice->fresh()->recipient);
+        $this->assertSame('919123456789', $secondNotice->fresh()->recipient);
+        $this->assertSame('invoice-a-ref', $firstNotice->fresh()->provider_request_id);
+        $this->assertSame('invoice-b-ref', $secondNotice->fresh()->provider_request_id);
+        $this->assertSame('accepted', $firstNotice->fresh()->status);
+        $this->assertSame('accepted', $secondNotice->fresh()->status);
+        $this->assertSame($first->id, $firstNotice->fresh()->bill_id);
+        $this->assertSame($first->customer_id, $firstNotice->fresh()->customer_id);
+        $this->assertSame($second->id, $secondNotice->fresh()->bill_id);
+        $this->assertSame($second->customer_id, $secondNotice->fresh()->customer_id);
+        Http::assertSentCount(2);
+        Http::assertSent(fn ($request) => data_get($request->data(), 'integrated_number') === '918072617168'
+            && data_get($request->data(), 'payload.template.to_and_components.0.to.0') === '919876543210'
+            && config('services.msg91.invoice_url_prefix').data_get($request->data(), 'payload.template.to_and_components.0.components.button_1.value') === $firstUrl);
+        Http::assertSent(fn ($request) => data_get($request->data(), 'integrated_number') === '918072617168'
+            && data_get($request->data(), 'payload.template.to_and_components.0.to.0') === '919123456789'
+            && config('services.msg91.invoice_url_prefix').data_get($request->data(), 'payload.template.to_and_components.0.components.button_1.value') === $secondUrl);
     }
 
     public function test_ambiguous_provider_outcome_is_not_resubmitted_by_the_job(): void
@@ -213,17 +253,17 @@ class MSG91InvoiceDeliveryTest extends TestCase
             ->assertHeader('Content-Type', 'application/pdf');
     }
 
-    private function bill(): Bill
+    private function bill(string $mobile = '9876543210', string $invoiceNumber = 'INV-TEST-1'): Bill
     {
-        $customer = Customer::factory()->create(['name' => 'A Customer', 'mobile' => '9876543210', 'whatsapp_invoice_opt_in' => true]);
+        $customer = Customer::factory()->create(['name' => 'A Customer', 'mobile' => $mobile, 'whatsapp_invoice_opt_in' => true]);
         $user = User::factory()->create(['role' => 'staff', 'status' => 'active', 'must_change_password' => false]);
         return Bill::query()->create([
-            'invoice_number' => 'INV-TEST-1', 'customer_id' => $customer->id,
+            'invoice_number' => $invoiceNumber, 'customer_id' => $customer->id,
             'billed_by' => $user->id, 'created_by' => $user->id,
             'subtotal' => '125.00', 'grand_total' => '125.00',
             'payment_status' => 'paid', 'status' => 'completed',
-            'idempotency_key' => 'test-invoice-1', 'invoice_public_token' => (string) \Illuminate\Support\Str::uuid(),
-            'invoice_pdf_path' => 'invoices/test.pdf', 'billed_at' => now(),
+            'idempotency_key' => 'test-invoice-'.$invoiceNumber, 'invoice_public_token' => (string) \Illuminate\Support\Str::uuid(),
+            'invoice_pdf_path' => 'invoices/'.strtolower($invoiceNumber).'.pdf', 'billed_at' => now(),
         ]);
     }
 
@@ -232,7 +272,7 @@ class MSG91InvoiceDeliveryTest extends TestCase
         return WhatsAppInvoiceNotification::query()->create([
             'bill_id' => $bill->id, 'customer_id' => $bill->customer_id,
             'action_type' => 'automatic', 'provider' => 'msg91',
-            'recipient' => '919876543210', 'template' => 'salonos_invoice_utility',
+            'recipient' => MSG91PhoneNumber::normalize((string) $bill->customer->mobile), 'template' => 'salonos_invoice_utility',
             'template_id' => 'test-template-id', 'template_language' => 'en',
             'template_namespace' => 'test-namespace',
             'invoice_url_prefix' => 'https://5star.sushako.in/invoices/',

@@ -10,26 +10,33 @@ use RuntimeException;
 
 class MSG91WhatsAppInvoiceService
 {
+    private const SENDER_NUMBER = '918072617168';
+
     public function send(WhatsAppInvoiceNotification $notification, string $invoiceUrl): bool
     {
         $auth = (string) config('services.msg91.auth_key');
-        $sender = (string) config('services.msg91.integrated_number');
         $template = (string) $notification->template;
         $language = (string) $notification->template_language;
         $customer = $notification->customer;
         $bill = $notification->bill;
 
-        if ($auth === '' || $sender === '' || $template === '' || ! filled($notification->template_id) || $language === '') {
+        if ($auth === '' || $template === '' || ! filled($notification->template_id) || $language === '') {
             return $this->fail($notification, 'MSG91 invoice configuration is incomplete.');
         }
         if (! preg_match('/^91[6-9][0-9]{9}$/', $notification->recipient)) {
             return $this->fail($notification, 'Recipient number is invalid.');
         }
-        if (! $customer || ! $bill || ! $customer->whatsapp_invoice_opt_in) {
+        if (! $customer || ! $bill || (int) $bill->customer_id !== (int) $customer->id || ! $customer->whatsapp_invoice_opt_in) {
             return $this->fail($notification, 'Invoice, customer, or active WhatsApp consent is unavailable.');
+        }
+        if (MSG91PhoneNumber::normalize((string) $customer->mobile) !== $notification->recipient) {
+            return $this->fail($notification, 'Stored recipient does not match the invoice customer mobile.');
         }
 
         try {
+            if (app(InvoiceAccessLinkService::class)->urlForExisting($bill) !== $invoiceUrl) {
+                return $this->fail($notification, 'Invoice URL does not belong to the associated bill.');
+            }
             $buttonValue = app(InvoiceAccessLinkService::class)->urlButtonValue($invoiceUrl, $notification->invoice_url_prefix);
         } catch (\Throwable $exception) {
             return $this->fail($notification, $exception->getMessage());
@@ -40,6 +47,7 @@ class MSG91WhatsAppInvoiceService
             'body_2' => ['type' => 'text', 'value' => $bill->invoice_number],
             'body_3' => ['type' => 'text', 'value' => $bill->billed_at?->timezone((string) config('app.timezone'))->format('d M Y') ?? ''],
             'body_4' => ['type' => 'text', 'value' => number_format((float) $bill->grand_total, 2, '.', '')],
+            'body_5' => ['type' => 'text', 'value' => ucfirst((string) $bill->payment_status)],
             'button_1' => ['subtype' => 'url', 'type' => 'text', 'value' => $buttonValue],
         ];
         $templatePayload = [
@@ -64,7 +72,7 @@ class MSG91WhatsAppInvoiceService
             $response = Http::withHeaders(['authkey' => $auth, 'accept' => 'application/json'])
                 ->connectTimeout(5)->timeout(20)
                 ->post((string) config('services.msg91.endpoint'), [
-                    'integrated_number' => $sender,
+                    'integrated_number' => self::SENDER_NUMBER,
                     'content_type' => 'template',
                     'crqid' => $notification->idempotency_key,
                     'payload' => [
