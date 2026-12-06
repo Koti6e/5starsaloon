@@ -20,7 +20,7 @@ class WhatsAppInvoiceService
             return in_array($bill->whatsapp_invoice_status, ['accepted', 'sent', 'delivered', 'read'], true);
         }
 
-        if (! $bill->customer?->whatsapp_invoice_opt_in) {
+        if (! $bill->customer?->hasCurrentWhatsAppInvoiceConsent()) {
             $bill->forceFill([
                 'whatsapp_invoice_status' => 'skipped',
                 'whatsapp_invoice_error' => null,

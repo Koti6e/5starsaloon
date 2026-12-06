@@ -102,6 +102,7 @@
             initialMobile: @js(old('customer_mobile', $appointment?->customer?->mobile ?? '')),
             initialCustomerName: @js(old('customer_name', $appointment?->customer?->name ?? '')),
             initialCustomerId: @js(old('customer_id', $appointment?->customer_id ?? '')),
+            initialCustomerInvoiceConsent: @js($initialCustomer?->hasCurrentWhatsAppInvoiceConsent() ?? false),
             initialActiveCategory: @js(request()->query('category')),
             initialPaymentMethod: @js(old('payment_method', 'cash')),
             initialPaymentNote: @js(old('payment_note', '')),
@@ -184,10 +185,11 @@
                     <input type="hidden" name="customer_name" :value="customerName">
                     <input type="hidden" name="customer_id" :value="customerId">
 
-                    <label class="mt-3 flex items-start gap-2 text-xs text-[var(--app-muted)]">
+                    <label x-show="!customerInvoiceConsent" class="mt-3 flex items-start gap-2 text-xs text-[var(--app-muted)]">
                         <input type="checkbox" name="whatsapp_invoice_opt_in" value="1" @checked(old('whatsapp_invoice_opt_in')) class="mt-0.5 rounded border-[var(--app-border)] text-[var(--app-primary)] focus:ring-[var(--app-focus)]">
-                        <span>Customer has agreed to receive this invoice by WhatsApp.</span>
+                        <span>I agree to receive my invoices and billing receipts from 5 Star New Look Salon through WhatsApp.</span>
                     </label>
+                    <p x-show="customerInvoiceConsent" x-cloak class="mt-3 text-xs font-semibold text-emerald-400">WhatsApp invoice consent is already recorded for this number.</p>
 
                     <div x-show="customerFound" x-cloak class="mt-2 flex items-center justify-between gap-2 rounded-xl border border-[var(--app-border)] bg-[var(--app-bg)] px-3 py-2">
                         <p class="min-w-0 truncate text-sm font-semibold text-[var(--app-text)]">
@@ -451,6 +453,7 @@
                 customerName: config.initialCustomerName || '',
                 customerId: config.initialCustomerId || '',
                 customerFound: Boolean(config.initialCustomerId),
+                customerInvoiceConsent: Boolean(config.initialCustomerInvoiceConsent),
                 customerStatus: config.initialCustomerId ? 'Existing Customer' : 'New Customer',
                 lastVisit: '',
                 customerVisitInfo: null,
@@ -651,6 +654,7 @@
                         this.splitPayments = [{method: 'cash', amount: 0}, {method: 'upi', amount: 0}];
                     }
                     this.customerFound = true;
+                    this.customerInvoiceConsent = Boolean(customer.has_invoice_consent);
                     this.customerStatus = 'Existing Customer';
                     this.customerId = customer.id || '';
                     this.customerVisitInfo = customer;
@@ -669,6 +673,7 @@
                         this.customerName = String(this.customerQuery || '').replace(/[^A-Za-z ]/g, '').trim().slice(0, 50);
                     }
                     this.customerFound = false;
+                    this.customerInvoiceConsent = false;
                     this.customerId = '';
                     this.lastVisit = '';
                     this.customerVisitInfo = null;
@@ -679,6 +684,7 @@
                 },
                 clearCustomer() {
                     this.customerFound = false;
+                    this.customerInvoiceConsent = false;
                     this.customerId = '';
                     this.customerName = '';
                     this.mobile = '';

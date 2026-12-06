@@ -53,6 +53,8 @@ class BillingController extends Controller
                 ->with(['customer', 'appointmentServices.service.category'])
                 ->find($request->integer('appointment_id'));
         }
+        $initialCustomerId = $request->session()->getOldInput('customer_id') ?: $appointment?->customer_id;
+        $initialCustomer = $initialCustomerId ? Customer::query()->find($initialCustomerId) : null;
 
         $todayBillsQuery = Bill::query()
             ->with(['customer', 'payments', 'createdBy'])
@@ -75,6 +77,7 @@ class BillingController extends Controller
             'services' => $services,
             'categories' => $categories,
             'appointment' => $appointment,
+            'initialCustomer' => $initialCustomer,
             'todayBills' => (clone $todayBillsQuery)->limit(10)->get(),
             'todayBillSummary' => $todayBillSummary,
             'todayOverall' => $todayOverall,
@@ -171,12 +174,16 @@ class BillingController extends Controller
                 'id' => $customer->id,
                 'name' => $customer->name,
                 'mobile' => $customer->mobile,
+                'has_invoice_consent' => $customer->hasCurrentWhatsAppInvoiceConsent(),
+                'invoice_consent_status' => $customer->hasCurrentWhatsAppInvoiceConsent() ? 'consented' : 'not_recorded',
                 ...($customerDetails->get($customer->id) ?? []),
             ])->values(),
             'customer' => $customer ? [
                 'id' => $customer->id,
                 'name' => $customer->name,
                 'mobile' => $customer->mobile,
+                'has_invoice_consent' => $customer->hasCurrentWhatsAppInvoiceConsent(),
+                'invoice_consent_status' => $customer->hasCurrentWhatsAppInvoiceConsent() ? 'consented' : 'not_recorded',
                 ...($customerDetails->get($customer->id) ?? []),
             ] : null,
         ]);
@@ -188,7 +195,6 @@ class BillingController extends Controller
         $backdated = $canChooseBillingDate && ($request->routeIs('admin.backdated-billing.store') || $request->filled('billed_at'));
         abort_if($request->routeIs('admin.backdated-billing.store') && ! $canChooseBillingDate, 403);
         $businessToday = now((string) config('app.timezone', 'Asia/Kolkata'))->startOfDay();
-        $supportsWhatsAppConsent = Schema::hasColumn('customers', 'whatsapp_invoice_opt_in');
         $validated = $request->validate([
             'customer_id' => ['nullable', 'exists:customers,id'],
             'appointment_id' => ['nullable', 'exists:appointments,id'],
@@ -205,7 +211,7 @@ class BillingController extends Controller
             'home_visit_charge' => ['nullable', 'numeric', 'min:0'],
             'payment_method' => ['required', 'in:cash,upi,card,split,other'],
             'payment_note' => ['nullable', 'string', 'max:255'],
-            'whatsapp_invoice_opt_in' => ['nullable', 'boolean'],
+            'whatsapp_invoice_opt_in' => ['sometimes', 'nullable', 'boolean'],
             'split_payments' => ['exclude_unless:payment_method,split', 'required_if:payment_method,split', 'array', 'min:1'],
             'split_payments.*.method' => ['exclude_unless:payment_method,split', 'required', 'in:cash,upi,card,other'],
             'split_payments.*.amount' => ['exclude_unless:payment_method,split', 'required', 'numeric', 'min:0.01'],
@@ -224,7 +230,7 @@ class BillingController extends Controller
         $customerName = $this->normalizeCustomerName($validated['customer_name']);
 
         try {
-            $bill = DB::transaction(function () use ($request, $validated, $mobile, $customerName, $backdated, $supportsWhatsAppConsent, $businessToday): Bill {
+            $bill = DB::transaction(function () use ($request, $validated, $mobile, $customerName, $backdated, $businessToday): Bill {
                 $appointment = null;
                 if (filled($validated['appointment_id'] ?? null)) {
                     $appointment = Appointment::query()
@@ -247,11 +253,14 @@ class BillingController extends Controller
                         'status' => 'active',
                     ],
                 );
-                $customerUpdates = ['name' => $customerName];
-                if ($supportsWhatsAppConsent) {
-                    $customerUpdates['whatsapp_invoice_opt_in'] = (bool) ($validated['whatsapp_invoice_opt_in'] ?? false);
+                $mobileChanged = Customer::normalizeMobile((string) $customer->mobile) !== $mobile;
+                if ($mobileChanged && $customer->hasCurrentWhatsAppInvoiceConsent()) {
+                    $customer->recordWhatsAppInvoiceConsent(false, 'number_changed', $request->user()?->id);
                 }
-                $customer->update($customerUpdates);
+                $customer->update(['name' => $customerName, 'mobile' => $mobile]);
+                if ($request->boolean('whatsapp_invoice_opt_in')) {
+                    $customer->recordWhatsAppInvoiceConsent(true, 'billing', $request->user()?->id);
+                }
 
                 $subtotalCents = 0;
                 $items = [];
@@ -414,7 +423,7 @@ class BillingController extends Controller
             try {
                 if (config('services.whatsapp.billing_provider', 'meta') === 'msg91') {
                     $customer = $bill->customer;
-                    if (! $customer?->whatsapp_invoice_opt_in) {
+                    if (! $customer?->hasCurrentWhatsAppInvoiceConsent()) {
                         $bill->forceFill(['whatsapp_invoice_status' => 'skipped', 'whatsapp_invoice_status_at' => now()])->save();
                     } else {
                         $recipient = \App\Services\MSG91PhoneNumber::normalize((string) $customer->mobile);
@@ -475,7 +484,7 @@ class BillingController extends Controller
             'confirm_resend' => ['accepted'],
             'reason' => ['required', 'string', 'min:5', 'max:500'],
         ]);
-        abort_unless($bill->customer?->whatsapp_invoice_opt_in, 409, 'Customer has not consented to invoice messages.');
+        abort_unless($bill->customer?->hasCurrentWhatsAppInvoiceConsent(), 409, 'Customer has not recorded current consent to invoice messages.');
 
         try {
             $this->ensureInvoicePdf($bill);

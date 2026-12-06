@@ -193,6 +193,7 @@ class WhatsAppInvoiceTest extends TestCase
         $this->actingAs($staff)->post(route('staff.billing.store'), [
             'customer_mobile' => '9876543210',
             'customer_name' => 'Demo Customer',
+            'whatsapp_invoice_opt_in' => 1,
             'items' => [['service_id' => $service->id, 'quantity' => 1]],
             'payment_method' => 'cash',
             'idempotency_key' => 'controller-sender-invocation',

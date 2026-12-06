@@ -54,6 +54,9 @@ class CustomerController extends Controller
 
     public function show(Customer $customer): View
     {
+        $customer->load(['whatsappInvoiceConsentEvents.recordedBy']);
+        $lastInvoiceDelivery = \App\Models\WhatsAppInvoiceNotification::query()
+            ->where('customer_id', $customer->id)->latest()->first();
         $bills = Bill::query()
             ->with(['items', 'payments', 'billedBy'])
             ->where('customer_id', $customer->id)
@@ -62,6 +65,7 @@ class CustomerController extends Controller
 
         return view('admin.customers.show', [
             'customer' => $customer,
+            'lastInvoiceDelivery' => $lastInvoiceDelivery,
             'bills' => $bills,
             'favouriteService' => $bills->getCollection()
                 ->flatMap->items
@@ -73,6 +77,23 @@ class CustomerController extends Controller
         ]);
     }
 
+    public function updateWhatsAppInvoiceConsent(Request $request, Customer $customer): RedirectResponse
+    {
+        $validated = $request->validate([
+            'preference' => ['required', Rule::in(['consented', 'withdrawn'])],
+            'customer_confirmed' => ['exclude_unless:preference,consented', 'required', 'accepted'],
+        ]);
+
+        $customer->recordWhatsAppInvoiceConsent(
+            $validated['preference'] === 'consented',
+            'customer_profile',
+            $request->user()?->id,
+        );
+
+        return redirect()->route('admin.customers.show', $customer)
+            ->with('status', $validated['preference'] === 'consented' ? 'WhatsApp invoice consent recorded.' : 'WhatsApp invoice consent withdrawn.');
+    }
+
     public function edit(Customer $customer): View
     {
         return view('admin.customers.edit', compact('customer'));
@@ -80,6 +101,7 @@ class CustomerController extends Controller
 
     public function update(Request $request, Customer $customer): RedirectResponse
     {
+        $previousMobile = Customer::normalizeMobile((string) $customer->mobile);
         $request->validate(['mobile' => ['required', 'string', 'max:30']]);
         $mobile = Customer::normalizeMobile((string) $request->input('mobile'));
         if (! preg_match('/^[6-9]\d{9}$/', $mobile)) {
@@ -90,6 +112,10 @@ class CustomerController extends Controller
             'name' => ['required', 'string', 'max:50', 'regex:/^[A-Za-z]+(?: [A-Za-z]+)*$/'],
             'mobile' => [Rule::unique('customers', 'mobile')->ignore($customer->id)],
         ]);
+
+        if ($previousMobile !== $mobile && $customer->hasCurrentWhatsAppInvoiceConsent()) {
+            $customer->recordWhatsAppInvoiceConsent(false, 'number_changed', $request->user()?->id);
+        }
 
         $customer->update([
             'name' => Str::title(Str::lower(preg_replace('/\s+/', ' ', trim($validated['name'])))),
@@ -126,9 +152,10 @@ class CustomerController extends Controller
             'area' => ['nullable', 'string', 'max:255'],
             'city' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:1000'],
+            'whatsapp_invoice_opt_in' => ['sometimes', 'accepted'],
         ]);
 
-        Customer::query()->create([
+        $customer = Customer::query()->create([
             ...$validated,
             'name' => Str::title(Str::lower(preg_replace('/\s+/', ' ', trim($validated['name'])))),
             'mobile' => $mobile,
@@ -136,6 +163,9 @@ class CustomerController extends Controller
             'status' => 'active',
             'whatsapp_status' => 'not_contacted',
         ]);
+        if ($request->boolean('whatsapp_invoice_opt_in')) {
+            $customer->recordWhatsAppInvoiceConsent(true, 'registration', $request->user()?->id);
+        }
 
         return redirect()->route('admin.customers.index')->with('status', 'Customer added.');
     }

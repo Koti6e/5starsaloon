@@ -251,6 +251,11 @@
                         </div>
                     </div>
 
+                    <label class="flex items-start gap-2 px-4 pb-4 text-xs text-[#d8c8a3] sm:px-6">
+                        <input type="checkbox" name="whatsapp_invoice_opt_in" value="1" @checked(old('whatsapp_invoice_opt_in')) class="mt-0.5 rounded border-[#c8a24a]/40">
+                        <span>I agree to receive my invoices and billing receipts from 5 Star New Look Salon through WhatsApp. Check only after the customer confirms.</span>
+                    </label>
+
                     <!-- Card Footer -->
                     <div class="border-t border-[#c8a24a]/15 px-4 sm:px-6 py-3 sm:py-4 bg-[#0d0b08]/50">
                         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">

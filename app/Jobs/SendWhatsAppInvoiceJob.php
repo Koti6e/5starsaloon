@@ -26,7 +26,7 @@ class SendWhatsAppInvoiceJob implements ShouldQueue
         $notification = WhatsAppInvoiceNotification::query()->with(['bill', 'customer'])->find($this->notificationId);
         if (! $notification || $notification->status !== 'queued') return;
 
-        if (! $notification->customer?->whatsapp_invoice_opt_in) {
+        if (! $notification->customer?->hasCurrentWhatsAppInvoiceConsent()) {
             $notification->forceFill(['status' => 'skipped', 'status_at' => now(), 'failure_reason' => 'Customer WhatsApp consent is not active.'])->save();
             $notification->recordEvent('skipped', 'consent_revoked');
             $notification->syncBill();

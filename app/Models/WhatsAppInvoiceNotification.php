@@ -29,6 +29,28 @@ class WhatsAppInvoiceNotification extends Model
     public function initiatedBy(): BelongsTo { return $this->belongsTo(User::class, 'initiated_by'); }
     public function events(): HasMany { return $this->hasMany(WhatsAppInvoiceNotificationEvent::class, 'notification_id'); }
 
+    /** Atomically claim a queued notification so stale/concurrent jobs cannot send twice. */
+    public function claimForSending(): bool
+    {
+        $claimed = \Illuminate\Support\Facades\DB::table($this->getTable())
+            ->where('id', $this->getKey())
+            ->where('status', 'queued')
+            ->update([
+                'status' => 'sending',
+                'attempt_count' => \Illuminate\Support\Facades\DB::raw('attempt_count + 1'),
+                'status_at' => now(),
+                'failure_reason' => null,
+                'updated_at' => now(),
+            ]);
+
+        if ($claimed !== 1) return false;
+
+        $this->refresh();
+        $this->recordEvent('sending');
+        $this->syncBill();
+        return true;
+    }
+
     public function recordEvent(string $event, ?string $providerStatus = null, ?\DateTimeInterface $at = null, array $metadata = []): void
     {
         $query = $this->events()->where('event', $event)->where('provider_status', $providerStatus);

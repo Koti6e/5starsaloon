@@ -23,7 +23,7 @@ class ReconcileWhatsAppInvoiceDeliveries extends Command
 
         $records = WhatsAppInvoiceNotification::query()
             ->whereNotNull('provider_request_id')
-            ->whereIn('status', ['accepted', 'sent'])
+            ->whereIn('status', ['accepted', 'sent', 'unknown'])
             ->where('submitted_at', '>=', now()->subDays(3))
             ->get();
         if ($records->isEmpty()) return self::SUCCESS;
@@ -38,7 +38,7 @@ class ReconcileWhatsAppInvoiceDeliveries extends Command
                 ->get((string) config('services.msg91.logs_endpoint'), [
                     'startDate' => $start->toDateString(),
                     'endDate' => $end->toDateString(),
-                    'fields' => 'requestId,uuid,CRQID,status,sentTime,deliveryTime,readTime,failureReason',
+                    'fields' => 'requestId,uuid,status,sentTime,deliveryTime,readTime,failureReason',
                     'limit' => 10000,
                 ]);
         } catch (\Throwable $exception) {
@@ -58,8 +58,7 @@ class ReconcileWhatsAppInvoiceDeliveries extends Command
         foreach ((array) data_get($response->json(), 'data', []) as $row) {
             if (! is_array($row)) continue;
             $requestId = (string) ($row['requestId'] ?? '');
-            $notification = $byRequest->get($requestId)
-                ?? $records->firstWhere('idempotency_key', (string) ($row['CRQID'] ?? ''));
+            $notification = $byRequest->get($requestId);
             if (! $notification) continue;
 
             $status = strtolower((string) ($row['status'] ?? ''));
@@ -90,8 +89,10 @@ class ReconcileWhatsAppInvoiceDeliveries extends Command
     {
         $rank = ['queued' => 0, 'sending' => 0, 'accepted' => 1, 'sent' => 2, 'failed' => 3, 'delivered' => 4, 'read' => 5];
         $notification->refresh();
-        if (($rank[$next] ?? 0) < ($rank[$notification->status] ?? 0)) return false;
-        if ($notification->status_at && $at->lt($notification->status_at)) return false;
+        $currentRank = $rank[$notification->status] ?? 0;
+        $nextRank = $rank[$next] ?? 0;
+        if ($nextRank < $currentRank) return false;
+        if ($nextRank === $currentRank && $notification->status_at && $at->lt($notification->status_at)) return false;
 
         $notification->forceFill([
             'status' => $next,

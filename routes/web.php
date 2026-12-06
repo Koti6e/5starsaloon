@@ -164,6 +164,7 @@ Route::prefix('admin')
         Route::get('/attendance', [AdminAttendanceController::class, 'index'])->name('attendance.index');
         Route::post('/attendance', [AdminAttendanceController::class, 'update'])->name('attendance.update');
         Route::get('/customers/{customer}/whatsapp', [AdminCustomerController::class, 'whatsapp'])->name('customers.whatsapp');
+        Route::post('/customers/{customer}/whatsapp-invoice-consent', [AdminCustomerController::class, 'updateWhatsAppInvoiceConsent'])->name('customers.whatsapp-invoice-consent');
         Route::resource('customers', AdminCustomerController::class)->only(['index', 'create', 'store', 'show', 'edit', 'update']);
         Route::resource('services', AdminServiceController::class)->except(['show', 'destroy']);
         Route::patch('/services/{service}/favorite', [AdminServiceController::class, 'toggleFavorite'])->name('services.favorite.toggle');

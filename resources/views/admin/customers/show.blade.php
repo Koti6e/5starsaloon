@@ -37,6 +37,41 @@
             </section>
 
             <section class="rounded-lg border border-[#c8a24a]/20 bg-[#11100d] p-5">
+                <h2 class="font-serif text-xl text-[#f4d27a]">WhatsApp Invoice Preference</h2>
+                <dl class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 text-sm">
+                    <div><dt class="text-[#a89567]">WhatsApp number</dt><dd class="mt-1 text-[#fff9ea]">+91 {{ $customer->mobile }}</dd></div>
+                    <div><dt class="text-[#a89567]">Consent status</dt><dd class="mt-1 text-[#fff9ea]">{{ $customer->hasCurrentWhatsAppInvoiceConsent() ? 'Consented' : ($customer->whatsapp_invoice_consent_at ? 'Withdrawn or number changed' : 'No recorded permission') }}</dd></div>
+                    <div><dt class="text-[#a89567]">Consent date and source</dt><dd class="mt-1 text-[#fff9ea]">{{ $customer->whatsapp_invoice_consent_at?->timezone('Asia/Kolkata')->format('d M Y, h:i A') ?? '—' }} · {{ $customer->whatsapp_invoice_consent_source ?? '—' }}</dd></div>
+                    <div><dt class="text-[#a89567]">Opt-out status</dt><dd class="mt-1 text-[#fff9ea]">{{ $customer->whatsapp_invoice_opt_in ? 'Not opted out' : 'Opted out / not consented' }}</dd></div>
+                    <div><dt class="text-[#a89567]">Last invoice delivery</dt><dd class="mt-1 text-[#fff9ea]">{{ $lastInvoiceDelivery?->status ? Str::headline($lastInvoiceDelivery->status) : 'No delivery recorded' }}</dd></div>
+                </dl>
+                <div class="mt-5 flex flex-wrap gap-3">
+                    @if (! $customer->hasCurrentWhatsAppInvoiceConsent())
+                        <form method="POST" action="{{ route('admin.customers.whatsapp-invoice-consent', $customer) }}" class="flex flex-wrap items-center gap-3">
+                            @csrf
+                            <input type="hidden" name="preference" value="consented">
+                            <label class="flex items-center gap-2 text-sm text-[#d8c8a3]"><input type="checkbox" name="customer_confirmed" value="1" required> Customer confirmed they agree to receive invoices through WhatsApp.</label>
+                            <button class="rounded-md bg-[#d5a93b] px-4 py-2 text-sm font-semibold text-black">Record consent</button>
+                        </form>
+                    @else
+                        <form method="POST" action="{{ route('admin.customers.whatsapp-invoice-consent', $customer) }}" onsubmit="return confirm('Record that the customer withdrew WhatsApp invoice consent?')">
+                            @csrf
+                            <input type="hidden" name="preference" value="withdrawn">
+                            <button class="rounded-md border border-red-400/50 px-4 py-2 text-sm font-semibold text-red-200">Record opt-out</button>
+                        </form>
+                    @endif
+                </div>
+                <h3 class="mt-6 text-sm font-semibold text-[#f8efd8]">Consent history</h3>
+                <div class="mt-2 space-y-2">
+                    @forelse ($customer->whatsappInvoiceConsentEvents as $event)
+                        <p class="text-xs text-[#d8c8a3]">{{ $event->consented ? 'Consented' : 'Withdrawn' }} · +91 {{ $event->mobile }} · {{ $event->source }} · {{ $event->recorded_at->timezone('Asia/Kolkata')->format('d M Y, h:i A') }} · {{ $event->recordedBy?->name ?? 'System' }}</p>
+                    @empty
+                        <p class="text-xs text-[#a89567]">No consent events recorded.</p>
+                    @endforelse
+                </div>
+            </section>
+
+            <section class="rounded-lg border border-[#c8a24a]/20 bg-[#11100d] p-5">
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <h2 class="font-serif text-xl text-[#f4d27a]">Billing History</h2>
                     <a href="{{ route('admin.billing.create') }}" class="rounded-md border border-[#c8a24a]/40 px-4 py-2 text-sm font-semibold text-[#f8efd8]">New Bill</a>

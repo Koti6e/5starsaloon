@@ -6,19 +6,23 @@ The MSG91 job is created only after the billing transaction commits, the PDF exi
 
 ## Provider configuration
 
-Set `WHATSAPP_BILLING_PROVIDER=msg91` only after the project owner verifies and provisions all settings through the approved secret manager:
+The production provider is configured as MSG91, but URL-based invoice sends stay blocked until MSG91 approves the modified template and confirms the account-specific send payload. Configure these values through the approved secret manager:
 
 - `MSG91_AUTH_KEY`
-- `MSG91_WHATSAPP_NUMBER`
-- `MSG91_WHATSAPP_INVOICE_TEMPLATE`
-- `MSG91_WHATSAPP_INVOICE_TEMPLATE_ID` (verified account metadata; MSG91's outbound send endpoint selects by template name)
-- `MSG91_WHATSAPP_INVOICE_LANGUAGE`
-- `MSG91_WHATSAPP_INVOICE_NAMESPACE` when required by that template
-- `MSG91_WHATSAPP_INVOICE_URL_PREFIX`
+- `WHATSAPP_BILLING_PROVIDER=msg91`
+- `MSG91_WHATSAPP_API_URL` (configurable; retain the account-generated URL until MSG91 confirms otherwise)
+- `MSG91_WHATSAPP_INVOICE_TEMPLATE=salon_billing_booking`
+- `MSG91_WHATSAPP_INVOICE_TEMPLATE_ID=635594` (account metadata; send selects by name)
+- `MSG91_WHATSAPP_INVOICE_LANGUAGE=en`
+- `MSG91_WHATSAPP_INVOICE_NAMESPACE=9e4f0796_3b7e_48fb_82a7_fea43b258eac`
+- `MSG91_WHATSAPP_INVOICE_URL_PREFIX=https://5star.sushako.in/invoices/`
+- `MSG91_WHATSAPP_INVOICE_URL_BUTTON_APPROVED=false` until approval and payload confirmation
 
-The current sender supports a template with four body variables (customer name, invoice number, invoice date, total amount) and a URL button. The button's approved fixed prefix must exactly match `MSG91_WHATSAPP_INVOICE_URL_PREFIX`; the sender supplies the secure 64-character token as the dynamic URL value. MSG91 documents this as `button_1` with `subtype: url`, `type: text`, and the dynamic value. The displayed invoice URL and composed button destination must be identical.
+The account's approved English UTILITY template has five positional body variables, in this order: customer name, invoice number, invoice date, total amount, and payment status. It currently has a fixed booking URL in the body and no URL button. SalonOS preserves the five mappings and never puts the invoice link in a body variable.
 
-Reuse the existing approved account template if its approved components can carry this URL and its variables map correctly. Before enabling the provider, inspect the template in MSG91 and verify its exact name, ID, approval status, language, category, namespace, body variables, and URL component. Do not repurpose an unrelated variable or assume a body variable supports a link. No template is created or modified automatically by SalonOS. If the existing approved template cannot carry the secure URL, stop invoice sends and ask the owner to approve the smallest compatible template change.
+The official MSG91 edit-template API documents URL buttons, but its edit request failed for this account with `Template not found, sync the template first and then try editing it again`. The template remained approved and unchanged after that response. Sync the existing template in the MSG91 account before retrying the documented edit. Do not create a duplicate template. The proposed button uses the existing invoice route and a dynamic 64-character token; it must be submitted for approval. MSG91 must also provide an account-generated send cURL showing the exact button component fields. Until both approval and payload confirmation are available, the application hard-blocks the send and does not submit an invoice-less message.
+
+MSG91's published send API lists `control.msg91.com`; the existing account-generated cURL uses `api.msg91.com`. Keep the send endpoint configurable and use the account-generated value until MSG91 confirms the account's supported host. The logs endpoint remains independently configurable.
 
 ## Delivery reconciliation
 
@@ -26,4 +30,4 @@ No webhook is configured. The app uses MSG91's documented WhatsApp logs endpoint
 
 ## Queue and deployment
 
-The app uses the existing MySQL `jobs` and `failed_jobs` tables and a Supervisor `queue:work database` process. The release migration is additive: one encrypted token column and two notification/event tables. Do not run unrelated pending migrations as part of this release. Run the WhatsApp migrations explicitly after reviewing production migration status and before recreating the app image.
+The app uses the existing MySQL `jobs` and `failed_jobs` tables and Supervisor queue and scheduler processes. The consent migration is additive: it adds audited consent fields and an event table, preserves active legacy opt-ins without fabricating consent dates, and records the import time as migration provenance. Run only reviewed release migrations; do not run unrelated pending migrations.
