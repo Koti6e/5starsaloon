@@ -17,6 +17,7 @@ use App\Http\Controllers\BillingController;
 use App\Http\Controllers\CustomerPushSubscriptionController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicPageController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\PushDeviceController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
@@ -85,33 +86,13 @@ Route::get('/privacy-policy', function () {
         'settings' => \App\Models\SalonSetting::cached(),
     ]);
 })->name('privacy-policy');
-Route::get('/sitemap.xml', function () {
-    $baseUrl = app()->environment('production') ? 'https://5star.sushako.in' : rtrim(config('app.url'), '/');
-    $staticPages = [
-        ['path' => '/', 'file' => 'public/home.blade.php'],
-        ['path' => '/services', 'file' => 'public/services/index.blade.php'],
-        ['path' => '/gallery', 'file' => 'public/gallery.blade.php'],
-        ['path' => '/about', 'file' => 'public/about.blade.php'],
-        ['path' => '/contact', 'file' => 'public/contact.blade.php'],
-        ['path' => '/book-appointment', 'file' => 'public/book-appointment.blade.php'],
-        ['path' => '/privacy-policy', 'file' => 'public/privacy-policy.blade.php'],
-    ];
-    $entries = collect($staticPages)->map(fn (array $page) => [
-        'loc' => $baseUrl.$page['path'],
-        'lastmod' => is_file(resource_path('views/'.$page['file'])) ? date(DATE_ATOM, filemtime(resource_path('views/'.$page['file']))) : null,
-    ]);
-    $serviceEntries = \App\Models\Service::query()->publiclyVisible()->orderBy('id')->get(['slug', 'updated_at'])->map(fn ($service) => [
-        'loc' => $baseUrl.'/services/'.$service->slug,
-        'lastmod' => $service->updated_at?->toAtomString(),
-    ]);
-    $xml = view('public.sitemap', ['entries' => $entries->merge($serviceEntries)->unique('loc')->values()])->render();
-
-    $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . $xml;
-
-    return response($xml, 200)
-        ->header('Content-Type', 'application/xml; charset=UTF-8')
-        ->header('Cache-Control', 'public, max-age=3600, s-maxage=86400, must-revalidate');
-})->withoutMiddleware([StartSession::class, AddQueuedCookiesToResponse::class, ShareErrorsFromSession::class, PreventRequestForgery::class])->name('sitemap');
+Route::get('/sitemap.xml', [SitemapController::class, 'index'])
+    ->withoutMiddleware([StartSession::class, AddQueuedCookiesToResponse::class, ShareErrorsFromSession::class, PreventRequestForgery::class])
+    ->name('sitemap');
+Route::get('/sitemap-services-{page}.xml', [SitemapController::class, 'services'])
+    ->whereNumber('page')
+    ->withoutMiddleware([StartSession::class, AddQueuedCookiesToResponse::class, ShareErrorsFromSession::class, PreventRequestForgery::class])
+    ->name('sitemap.services');
 Route::post('/contact', [PublicPageController::class, 'storeContact'])
     ->middleware('throttle:5,1')
     ->name('contact.store');

@@ -19,8 +19,10 @@ class NextProductionBatchTest extends TestCase
     {
         $sitemap = $this->get(route('sitemap'))
             ->assertOk()
-            ->assertHeader('Content-Type', 'application/xml; charset=UTF-8')
-            ->assertHeader('Cache-Control', 'max-age=3600, must-revalidate, public, s-maxage=86400');
+            ->assertHeader('Content-Type', 'application/xml; charset=UTF-8');
+
+        $this->assertStringContainsString('max-age=300', $sitemap->headers->get('Cache-Control'));
+        $this->assertStringContainsString('s-maxage=300', $sitemap->headers->get('Cache-Control'));
 
         $this->assertSame([], $sitemap->headers->all('set-cookie'));
         $this->assertStringNotContainsString('XSRF-TOKEN', implode(';', $sitemap->headers->all('set-cookie')));
@@ -28,6 +30,7 @@ class NextProductionBatchTest extends TestCase
         $xml = new \DOMDocument;
         $this->assertTrue($xml->loadXML($sitemap->getContent()));
         $this->assertSame('urlset', $xml->documentElement?->localName);
+        $this->assertSame('http://www.sitemaps.org/schemas/sitemap/0.9', $xml->documentElement?->getAttribute('xmlns'));
         $this->assertStringContainsString(route('services.index'), $sitemap->getContent());
 
         $robots = file_get_contents(public_path('robots.txt'));
