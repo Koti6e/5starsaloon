@@ -66,13 +66,14 @@ return [
     'auth_key' => env('MSG91_AUTH_KEY'),
     // The approved salon sender is fixed; customer recipients are always dynamic.
     'integrated_number' => '918072617168',
-    'invoice_template' => env('MSG91_WHATSAPP_INVOICE_TEMPLATE'),
+    'invoice_template' => env('MSG91_WHATSAPP_INVOICE_TEMPLATE', 'salon_billing_booking'),
     'invoice_template_id' => env('MSG91_WHATSAPP_INVOICE_TEMPLATE_ID'),
     'invoice_language' => env('MSG91_WHATSAPP_INVOICE_LANGUAGE', 'en'),
-    'invoice_namespace' => env('MSG91_WHATSAPP_INVOICE_NAMESPACE'),
-    'invoice_url_prefix' => env('MSG91_WHATSAPP_INVOICE_URL_PREFIX'),
+    'invoice_namespace' => env('MSG91_WHATSAPP_INVOICE_NAMESPACE', '9e4f0796_3b7e_48fb_82a7_fea43b258eac'),
+    'invoice_url_prefix' => env('MSG91_WHATSAPP_INVOICE_URL_PREFIX', 'https://5star.sushako.in/invoices/'),
+    'invoice_url_button_approved' => filter_var(env('MSG91_WHATSAPP_INVOICE_URL_BUTTON_APPROVED', false), FILTER_VALIDATE_BOOL),
     'invoice_link_lifetime_days' => (int) env('MSG91_INVOICE_LINK_LIFETIME_DAYS', 3650),
-    'endpoint' => env('MSG91_WHATSAPP_API_URL', 'https://control.msg91.com/api/v5/whatsapp/whatsapp-outbound-message/bulk'),
+    'endpoint' => env('MSG91_WHATSAPP_API_URL', 'https://api.msg91.com/api/v5/whatsapp/whatsapp-outbound-message/bulk/'),
     'logs_endpoint' => env('MSG91_WHATSAPP_LOGS_API_URL', 'https://control.msg91.com/api/v5/report/logs/wa'),
 ],
 ];

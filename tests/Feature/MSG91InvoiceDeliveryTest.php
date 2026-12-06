@@ -31,12 +31,13 @@ class MSG91InvoiceDeliveryTest extends TestCase
             'services.whatsapp.billing_provider' => 'msg91',
             'services.msg91.auth_key' => 'test-auth-key',
             'services.msg91.integrated_number' => '918072617168',
-            'services.msg91.invoice_template' => 'salonos_invoice_utility',
+            'services.msg91.invoice_template' => 'salon_billing_booking',
             'services.msg91.invoice_template_id' => 'test-template-id',
             'services.msg91.invoice_language' => 'en',
             'services.msg91.invoice_namespace' => 'test-namespace',
             'services.msg91.invoice_url_prefix' => 'https://5star.sushako.in/invoices/',
-            'services.msg91.endpoint' => 'https://control.msg91.com/api/v5/whatsapp/whatsapp-outbound-message/bulk',
+            'services.msg91.endpoint' => 'https://api.msg91.com/api/v5/whatsapp/whatsapp-outbound-message/bulk/',
+            'services.msg91.invoice_url_button_approved' => true,
         ]);
         Storage::fake('local');
     }
@@ -143,7 +144,7 @@ class MSG91InvoiceDeliveryTest extends TestCase
 
     public function test_msg91_template_has_the_same_invoice_destination_in_its_url_button(): void
     {
-        Http::fake(['control.msg91.com/*' => Http::response(['status' => 'success', 'hasError' => false, 'request_id' => 'request-1'], 200)]);
+        Http::fake(['api.msg91.com/*' => Http::response(['status' => 'success', 'hasError' => false, 'request_id' => 'request-1'], 200)]);
         $bill = $this->bill();
         Storage::disk('local')->put($bill->invoice_pdf_path, '%PDF-1.7 test');
         $url = app(InvoiceAccessLinkService::class)->issueOrRetrieve($bill);
@@ -158,9 +159,11 @@ class MSG91InvoiceDeliveryTest extends TestCase
             $dynamicValue = data_get($data, 'payload.template.to_and_components.0.components.button_1.value');
             return $request->hasHeader('authkey', 'test-auth-key')
                 && data_get($data, 'integrated_number') === '918072617168'
-                && data_get($data, 'payload.template.name') === 'salonos_invoice_utility'
+                && data_get($data, 'payload.template.name') === 'salon_billing_booking'
+                && data_get($data, 'payload.template.namespace') === '9e4f0796_3b7e_48fb_82a7_fea43b258eac'
                 && data_get($data, 'payload.template.to_and_components.0.components.body_1.value') === 'A Customer'
                 && data_get($data, 'payload.template.to_and_components.0.components.body_2.value') === 'INV-TEST-1'
+                && filled(data_get($data, 'payload.template.to_and_components.0.components.body_3.value'))
                 && data_get($data, 'payload.template.to_and_components.0.components.body_4.value') === '125.00'
                 && data_get($data, 'payload.template.to_and_components.0.components.body_5.value') === 'Paid'
                 && data_get($data, 'payload.template.to_and_components.0.to.0') === '919876543210'
@@ -169,9 +172,23 @@ class MSG91InvoiceDeliveryTest extends TestCase
         });
     }
 
+    public function test_unapproved_template_url_component_blocks_submission(): void
+    {
+        Http::fake();
+        config(['services.msg91.invoice_url_button_approved' => false]);
+        $bill = $this->bill();
+        $url = app(InvoiceAccessLinkService::class)->issueOrRetrieve($bill);
+        $notification = $this->notification($bill);
+
+        $this->assertFalse(app(MSG91WhatsAppInvoiceService::class)->send($notification, $url));
+        $this->assertSame('failed', $notification->fresh()->status);
+        $this->assertStringContainsString('not been approved', $notification->fresh()->failure_reason);
+        Http::assertNothingSent();
+    }
+
     public function test_two_invoices_are_sent_only_to_their_own_customers_with_their_own_links(): void
     {
-        Http::fake(['control.msg91.com/*' => Http::sequence()
+        Http::fake(['api.msg91.com/*' => Http::sequence()
             ->push(['status' => 'success', 'hasError' => false, 'request_id' => 'invoice-a-ref'], 200)
             ->push(['status' => 'success', 'hasError' => false, 'request_id' => 'invoice-b-ref'], 200)]);
 
@@ -209,7 +226,7 @@ class MSG91InvoiceDeliveryTest extends TestCase
 
     public function test_ambiguous_provider_outcome_is_not_resubmitted_by_the_job(): void
     {
-        Http::fake(['control.msg91.com/*' => Http::failedConnection()]);
+        Http::fake(['api.msg91.com/*' => Http::failedConnection()]);
         $bill = $this->bill();
         Storage::disk('local')->put($bill->invoice_pdf_path, '%PDF-1.7 test');
         $notification = $this->notification($bill);
@@ -272,9 +289,9 @@ class MSG91InvoiceDeliveryTest extends TestCase
         return WhatsAppInvoiceNotification::query()->create([
             'bill_id' => $bill->id, 'customer_id' => $bill->customer_id,
             'action_type' => 'automatic', 'provider' => 'msg91',
-            'recipient' => MSG91PhoneNumber::normalize((string) $bill->customer->mobile), 'template' => 'salonos_invoice_utility',
+            'recipient' => MSG91PhoneNumber::normalize((string) $bill->customer->mobile), 'template' => 'salon_billing_booking',
             'template_id' => 'test-template-id', 'template_language' => 'en',
-            'template_namespace' => 'test-namespace',
+            'template_namespace' => '9e4f0796_3b7e_48fb_82a7_fea43b258eac',
             'invoice_url_prefix' => 'https://5star.sushako.in/invoices/',
             'idempotency_key' => 'automatic:invoice:'.$bill->id,
             'status' => 'queued', 'queued_at' => now(), 'status_at' => now(),

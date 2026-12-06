@@ -20,8 +20,11 @@ class MSG91WhatsAppInvoiceService
         $customer = $notification->customer;
         $bill = $notification->bill;
 
-        if ($auth === '' || $template === '' || ! filled($notification->template_id) || $language === '') {
+        if ($auth === '' || $template === '' || $language === '') {
             return $this->fail($notification, 'MSG91 invoice configuration is incomplete.');
+        }
+        if (! config('services.msg91.invoice_url_button_approved')) {
+            return $this->fail($notification, 'MSG91 template URL component has not been approved for invoice links.');
         }
         if (! preg_match('/^91[6-9][0-9]{9}$/', $notification->recipient)) {
             return $this->fail($notification, 'Recipient number is invalid.');
