@@ -12,7 +12,7 @@ class WhatsAppInvoiceService
 {
     public function __construct(private WhatsAppService $whatsapp) {}
 
-    public function sendInvoice(Bill $bill): bool
+    public function sendInvoice(Bill $bill, ?string $invoiceUrl = null): bool
     {
         $bill->loadMissing('customer');
 
@@ -57,7 +57,7 @@ class WhatsAppInvoiceService
         }
 
         try {
-            $invoiceUrl = app(InvoiceAccessLinkService::class)->issue($bill);
+            $invoiceUrl ??= app(InvoiceAccessLinkService::class)->issueOrRetrieve($bill);
             $result = $this->whatsapp->sendTemplate('91'.$mobile, [
                 $bill->customer->name,
                 $bill->invoice_number,

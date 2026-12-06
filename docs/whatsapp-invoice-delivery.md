@@ -1,31 +1,29 @@
-# WhatsApp invoice delivery
+# MSG91 invoice delivery release notes
 
-Billing commits the bill and payment first, generates its PDF, then makes one bounded synchronous Cloud API send attempt. A WhatsApp outage does not roll back the completed bill. The Docker Compose deployment has no queue worker, so invoice delivery does not depend on queued jobs.
+SalonOS keeps its existing invoice PDF generator and storage. A completed bill receives one random 256-bit invoice token. The SHA-256 digest is used for lookup and the token is stored encrypted so billing screens, notification retries and manual resends can reproduce the same URL. The public route checks the digest, expiry and revocation state; it streams the saved PDF and does not expose a storage path.
 
-Staff must check the invoice WhatsApp consent box after the customer agrees. Without that consent, the invoice is marked `skipped`. Existing customer records default to no consent. Cash, UPI, card, other and split payments use the same send path. The approved template currently shows the invoice amount and link, but not service names or payment methods.
+The MSG91 job is created only after the billing transaction commits, the PDF exists, the secure URL has been issued, and the customer's invoice WhatsApp opt-in is active. A unique automatic notification key prevents duplicate automatic jobs. The worker does not automatically resubmit ambiguous provider outcomes. Manual resend is admin-only, requires confirmation and a reason, and creates a separate notification and audit event.
 
-## Required runtime configuration
+## Provider configuration
 
-Set these variables in the deployment secret store or `.env.docker`:
+Set `WHATSAPP_BILLING_PROVIDER=msg91` only after the project owner verifies and provisions all settings through the approved secret manager:
 
-- `WHATSAPP_ACCESS_TOKEN`: valid system-user token with WhatsApp messaging permission.
-- `WHATSAPP_PHONE_NUMBER_ID`: the registered sender's Phone Number ID.
-- `WHATSAPP_API_VERSION`: a currently supported Graph API version.
-- `WHATSAPP_INVOICE_TEMPLATE`: approved utility template name.
-- `WHATSAPP_INVOICE_TEMPLATE_LANGUAGE`: approved template language code.
-- `WHATSAPP_APP_SECRET`: Meta app secret used to authenticate webhook signatures.
-- `WHATSAPP_VERIFY_TOKEN`: webhook subscription verification token.
+- `MSG91_AUTH_KEY`
+- `MSG91_WHATSAPP_NUMBER`
+- `MSG91_WHATSAPP_INVOICE_TEMPLATE`
+- `MSG91_WHATSAPP_INVOICE_TEMPLATE_ID` (verified account metadata; MSG91's outbound send endpoint selects by template name)
+- `MSG91_WHATSAPP_INVOICE_LANGUAGE`
+- `MSG91_WHATSAPP_INVOICE_NAMESPACE` when required by that template
+- `MSG91_WHATSAPP_INVOICE_URL_PREFIX`
 
-The code expects the approved `salon_invoice` template to have four body text parameters in this order: customer name, invoice number, grand total, public invoice URL. A read-only Meta Graph check on 2026-10-22 verified the configured token permissions, Phone Number ID lookup, and approved English template with placeholders 1–4 in that order. Meta returned `code_verification_status=EXPIRED` for the phone number; an owner must confirm the sender remains registered and able to send before any live test. No message was sent.
+The current sender supports a template with four body variables (customer name, invoice number, invoice date, total amount) and a URL button. The button's approved fixed prefix must exactly match `MSG91_WHATSAPP_INVOICE_URL_PREFIX`; the sender supplies the secure 64-character token as the dynamic URL value. MSG91 documents this as `button_1` with `subtype: url`, `type: text`, and the dynamic value. The displayed invoice URL and composed button destination must be identical.
 
-After configuration, deploy the additive customer-consent, delivery-timestamp, and invoice-access migrations, refresh Laravel's cached configuration, and roll out the app through the verified deployment process. Do not use real customer numbers for a smoke test. Verify the approved template with a designated consenting test recipient, then confirm the API acceptance and matching `sent`/`delivered` webhook status. API acceptance alone is not proof of delivery.
+Reuse the existing approved account template if its approved components can carry this URL and its variables map correctly. Before enabling the provider, inspect the template in MSG91 and verify its exact name, ID, approval status, language, category, namespace, body variables, and URL component. Do not repurpose an unrelated variable or assume a body variable supports a link. No template is created or modified automatically by SalonOS. If the existing approved template cannot carry the secure URL, stop invoice sends and ask the owner to approve the smallest compatible template change.
 
-New invoice links use a random 256-bit bearer token; only its SHA-256 digest is stored. Links are reusable for 90 days and can be revoked by an administrator. The route is no-store, no-referrer, and excluded from the bundled Nginx access log. `APP_URL` must be the verified public HTTPS host in production. The invoice-access migration hashes existing UUID links, clears those values from the legacy column, and gives links a 90-day compatibility period. Previously sent links keep working through digest lookup. Old application versions that query the plaintext UUID column are not compatible; rollback must use a security-compatible release.
+## Delivery reconciliation
 
-An HTTP 429 response is retried once after a short delay. Other 4xx errors are not retried automatically. Connection failures and 5xx responses are recorded without automatic retry because the remote API may have accepted a request before the response was lost; replaying those requests could send duplicate invoices. The status is associated with the returned Meta message ID, and signed webhooks update it to `sent`, `delivered`, `read`, or `failed`. Webhook status timestamps are kept so older events cannot replace later delivery states; duplicate events are idempotent.
+No webhook is configured. The app uses MSG91's documented WhatsApp logs endpoint (`/api/v5/report/logs/wa`) every 15 minutes, matches request IDs, and advances delivery status monotonically. This endpoint supports a maximum three-day query window, so the scheduler and worker must remain available. Provider acceptance is recorded as `accepted`, never as `delivered`.
 
-## Deployment and rollback
+## Queue and deployment
 
-Before rollout, back up and verify the correct database using the approved production process. Deploy code and run the three new additive migrations through the normal release workflow. Existing invoice tracking migrations must remain in their current deployed state; do not rerun or roll back them manually. The target, backup procedure, and release workflow still require owner confirmation.
-
-Do not roll back to an image that exposes invoice PDFs through the old unauthenticated UUID route. If release checks fail, roll back to a compatible application release that retains token authorization, while leaving the consent, status-timestamp, and invoice-access columns applied. Do not roll back the consent migration if that would lose consent records; rolling back invoice-access storage would invalidate the new hashed links.
+The app uses the existing MySQL `jobs` and `failed_jobs` tables and a Supervisor `queue:work database` process. The release migration is additive: one encrypted token column and two notification/event tables. Do not run unrelated pending migrations as part of this release. Run the WhatsApp migrations explicitly after reviewing production migration status and before recreating the app image.

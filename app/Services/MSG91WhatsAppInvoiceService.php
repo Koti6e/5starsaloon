@@ -1,0 +1,121 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\WhatsAppInvoiceNotification;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use RuntimeException;
+
+class MSG91WhatsAppInvoiceService
+{
+    public function send(WhatsAppInvoiceNotification $notification, string $invoiceUrl): bool
+    {
+        $auth = (string) config('services.msg91.auth_key');
+        $sender = (string) config('services.msg91.integrated_number');
+        $template = (string) $notification->template;
+        $language = (string) $notification->template_language;
+        $customer = $notification->customer;
+        $bill = $notification->bill;
+
+        if ($auth === '' || $sender === '' || $template === '' || ! filled($notification->template_id) || $language === '') {
+            return $this->fail($notification, 'MSG91 invoice configuration is incomplete.');
+        }
+        if (! preg_match('/^91[6-9][0-9]{9}$/', $notification->recipient)) {
+            return $this->fail($notification, 'Recipient number is invalid.');
+        }
+        if (! $customer || ! $bill || ! $customer->whatsapp_invoice_opt_in) {
+            return $this->fail($notification, 'Invoice, customer, or active WhatsApp consent is unavailable.');
+        }
+
+        try {
+            $buttonValue = app(InvoiceAccessLinkService::class)->urlButtonValue($invoiceUrl, $notification->invoice_url_prefix);
+        } catch (\Throwable $exception) {
+            return $this->fail($notification, $exception->getMessage());
+        }
+
+        $components = [
+            'body_1' => ['type' => 'text', 'value' => $customer->name],
+            'body_2' => ['type' => 'text', 'value' => $bill->invoice_number],
+            'body_3' => ['type' => 'text', 'value' => $bill->billed_at?->timezone((string) config('app.timezone'))->format('d M Y') ?? ''],
+            'body_4' => ['type' => 'text', 'value' => number_format((float) $bill->grand_total, 2, '.', '')],
+            'button_1' => ['subtype' => 'url', 'type' => 'text', 'value' => $buttonValue],
+        ];
+        $templatePayload = [
+            'name' => $template,
+            'language' => ['code' => $language, 'policy' => 'deterministic'],
+            'to_and_components' => [['to' => [$notification->recipient], 'components' => $components]],
+        ];
+        if (filled($notification->template_namespace)) {
+            $templatePayload['namespace'] = (string) $notification->template_namespace;
+        }
+
+        $notification->forceFill([
+            'status' => 'sending',
+            'attempt_count' => $notification->attempt_count + 1,
+            'status_at' => now(),
+            'failure_reason' => null,
+        ])->save();
+        $notification->recordEvent('sending');
+        $notification->syncBill();
+
+        try {
+            $response = Http::withHeaders(['authkey' => $auth, 'accept' => 'application/json'])
+                ->connectTimeout(5)->timeout(20)
+                ->post((string) config('services.msg91.endpoint'), [
+                    'integrated_number' => $sender,
+                    'content_type' => 'template',
+                    'crqid' => $notification->idempotency_key,
+                    'payload' => [
+                        'messaging_product' => 'whatsapp',
+                        'type' => 'template',
+                        'template' => $templatePayload,
+                    ],
+                ]);
+        } catch (ConnectionException) {
+            $notification->forceFill(['status' => 'unknown', 'status_at' => now(), 'failure_reason' => 'MSG91 submission outcome is unknown; reconcile provider logs before retrying.'])->save();
+            $notification->recordEvent('unknown', 'network_error');
+            $notification->syncBill();
+            Log::warning('MSG91 invoice submission outcome is unknown.', ['notification_id' => $notification->id]);
+            return false;
+        }
+
+        $body = $response->json() ?? [];
+        if ($response->status() === 429) {
+            $notification->forceFill(['status' => 'queued', 'status_at' => now(), 'failure_reason' => 'MSG91 rate limited submission.'])->save();
+            $notification->recordEvent('rate_limited', '429');
+            $notification->syncBill();
+            throw new RuntimeException('MSG91 rate limited invoice submission.');
+        }
+        if ($response->serverError()) {
+            $notification->forceFill(['status' => 'unknown', 'status_at' => now(), 'failure_reason' => 'MSG91 submission outcome is unknown; reconcile provider logs before retrying.'])->save();
+            $notification->recordEvent('unknown', 'server_error');
+            $notification->syncBill();
+            return false;
+        }
+
+        $accepted = $response->successful() && data_get($body, 'status') === 'success' && data_get($body, 'hasError') !== true;
+        $requestId = data_get($body, 'request_id') ?? data_get($body, 'data.message_uuid');
+        $notification->forceFill([
+            'status' => $accepted ? 'accepted' : 'failed',
+            'provider_request_id' => is_string($requestId) ? $requestId : null,
+            'provider_response' => ['http_status' => $response->status(), 'status' => data_get($body, 'status'), 'hasError' => data_get($body, 'hasError')],
+            'submitted_at' => $accepted ? now() : null,
+            'status_at' => now(),
+            'failure_reason' => $accepted ? null : 'MSG91 rejected the invoice template request (HTTP '.$response->status().').',
+        ])->save();
+        $notification->recordEvent($accepted ? 'accepted' : 'failed', (string) data_get($body, 'status'), now(), ['http_status' => $response->status()]);
+        $notification->syncBill();
+
+        return $accepted;
+    }
+
+    private function fail(WhatsAppInvoiceNotification $notification, string $reason): false
+    {
+        $notification->forceFill(['status' => 'failed', 'failure_reason' => mb_substr($reason, 0, 500), 'status_at' => now()])->save();
+        $notification->recordEvent('failed', null, now(), ['reason' => mb_substr($reason, 0, 500)]);
+        $notification->syncBill();
+        return false;
+    }
+}

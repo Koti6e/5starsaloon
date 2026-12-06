@@ -9,6 +9,9 @@ use App\Models\SalonSetting;
 use App\Models\Service;
 use App\Models\ServiceCategory;
 use App\Models\User;
+use App\Models\WhatsAppInvoiceNotification;
+use App\Jobs\SendWhatsAppInvoiceJob;
+use App\Services\InvoiceAccessLinkService;
 use App\Support\Money;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
@@ -391,15 +394,67 @@ class BillingController extends Controller
                 ->withErrors(['billing' => 'Billing could not be completed. No invoice was created. Please try again.']);
         }
 
-        $this->ensureInvoicePdf($bill);
-
+        $invoiceUrl = null;
         try {
-            app(\App\Services\WhatsApp\WhatsAppInvoiceService::class)->sendInvoice($bill->fresh());
+            $this->ensureInvoicePdf($bill);
+            $invoiceUrl = app(InvoiceAccessLinkService::class)->issueOrRetrieve($bill);
         } catch (\Throwable $exception) {
-            \Illuminate\Support\Facades\Log::error('WhatsApp invoice sending failed unexpectedly.', [
+            Log::error('Invoice PDF or secure URL could not be prepared.', [
                 'bill_id' => $bill->id,
                 'exception_class' => get_class($exception),
             ]);
+            $bill->forceFill([
+                'whatsapp_invoice_status' => 'failed',
+                'whatsapp_invoice_error' => 'Invoice PDF or secure URL is unavailable; WhatsApp was not queued.',
+                'whatsapp_invoice_status_at' => now(),
+            ])->save();
+        }
+
+        if ($invoiceUrl !== null) {
+            try {
+                if (config('services.whatsapp.billing_provider', 'meta') === 'msg91') {
+                    $customer = $bill->customer;
+                    if (! $customer?->whatsapp_invoice_opt_in) {
+                        $bill->forceFill(['whatsapp_invoice_status' => 'skipped', 'whatsapp_invoice_status_at' => now()])->save();
+                    } else {
+                        $recipient = \App\Services\MSG91PhoneNumber::normalize((string) $customer->mobile);
+                        if ($recipient === null) {
+                            throw new \RuntimeException('Customer mobile number is invalid for WhatsApp.');
+                        }
+                        $notification = DB::transaction(function () use ($bill, $customer, $recipient, $request): WhatsAppInvoiceNotification {
+                            $notification = WhatsAppInvoiceNotification::query()->firstOrCreate(
+                                ['idempotency_key' => 'automatic:invoice:'.$bill->id],
+                                [
+                                    'bill_id' => $bill->id,
+                                    'customer_id' => $customer->id,
+                                    'initiated_by' => $request->user()->id,
+                                    'action_type' => 'automatic',
+                                    'provider' => 'msg91',
+                                    'recipient' => $recipient,
+                                    'template' => (string) config('services.msg91.invoice_template'),
+                                    'template_id' => filled(config('services.msg91.invoice_template_id')) ? (string) config('services.msg91.invoice_template_id') : null,
+                                    'template_language' => (string) config('services.msg91.invoice_language'),
+                                    'template_namespace' => filled(config('services.msg91.invoice_namespace')) ? (string) config('services.msg91.invoice_namespace') : null,
+                                    'invoice_url_prefix' => (string) config('services.msg91.invoice_url_prefix'),
+                                    'status' => 'queued',
+                                    'queued_at' => now(),
+                                    'status_at' => now(),
+                                ],
+                            );
+                            if ($notification->wasRecentlyCreated) {
+                                $notification->recordEvent('queued');
+                                SendWhatsAppInvoiceJob::dispatch($notification->id)->afterCommit();
+                            }
+                            return $notification;
+                        });
+                        $notification->syncBill();
+                    }
+                } else {
+                    app(\App\Services\WhatsApp\WhatsAppInvoiceService::class)->sendInvoice($bill->fresh(), $invoiceUrl);
+                }
+            } catch (\Throwable $exception) {
+                Log::error('WhatsApp invoice delivery could not be queued.', ['bill_id' => $bill->id, 'exception_class' => get_class($exception)]);
+            }
         }
 
         return $this->redirectToSuccess($request, $bill);
@@ -410,6 +465,53 @@ class BillingController extends Controller
         $this->authorizeBill($request, $bill);
 
         return view('billing.complete', $this->invoiceData($bill));
+    }
+
+    public function resendWhatsApp(Request $request, Bill $bill): RedirectResponse
+    {
+        abort_unless($request->user()?->isAdmin(), 403);
+        abort_unless(config('services.whatsapp.billing_provider', 'meta') === 'msg91', 409);
+        $data = $request->validate([
+            'confirm_resend' => ['accepted'],
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+        ]);
+        abort_unless($bill->customer?->whatsapp_invoice_opt_in, 409, 'Customer has not consented to invoice messages.');
+
+        try {
+            $this->ensureInvoicePdf($bill);
+            $linkService = app(InvoiceAccessLinkService::class);
+            $invoiceUrl = $linkService->issueOrRetrieve($bill);
+            $recipient = \App\Services\MSG91PhoneNumber::normalize((string) $bill->customer?->mobile);
+            abort_if($recipient === null, 422, 'Customer mobile number is invalid.');
+        } catch (\Throwable $exception) {
+            return back()->withErrors(['whatsapp' => 'The original invoice PDF link is unavailable. No message was sent.']);
+        }
+
+        $notification = DB::transaction(function () use ($request, $bill, $recipient, $data): WhatsAppInvoiceNotification {
+            $notification = WhatsAppInvoiceNotification::query()->create([
+                'bill_id' => $bill->id,
+                'customer_id' => $bill->customer_id,
+                'initiated_by' => $request->user()->id,
+                'action_type' => 'manual_resend',
+                'provider' => 'msg91',
+                'recipient' => $recipient,
+                'template' => (string) config('services.msg91.invoice_template'),
+                'template_id' => filled(config('services.msg91.invoice_template_id')) ? (string) config('services.msg91.invoice_template_id') : null,
+                'template_language' => (string) config('services.msg91.invoice_language'),
+                'template_namespace' => filled(config('services.msg91.invoice_namespace')) ? (string) config('services.msg91.invoice_namespace') : null,
+                'invoice_url_prefix' => (string) config('services.msg91.invoice_url_prefix'),
+                'idempotency_key' => 'manual:invoice:'.$bill->id.':'.\Illuminate\Support\Str::uuid(),
+                'status' => 'queued',
+                'queued_at' => now(),
+                'status_at' => now(),
+            ]);
+            $notification->recordEvent('manual_resend_queued', null, now(), ['actor_id' => $request->user()->id, 'reason' => $data['reason']]);
+            SendWhatsAppInvoiceJob::dispatch($notification->id)->afterCommit();
+            return $notification;
+        });
+        $notification->syncBill();
+
+        return back()->with('status', 'Invoice WhatsApp resend queued.');
     }
 
     public function show(Request $request, Bill $bill): View
@@ -453,6 +555,7 @@ class BillingController extends Controller
     {
         $this->authorizeBill($request, $bill);
         $this->ensureInvoicePdf($bill);
+        app(InvoiceAccessLinkService::class)->issueOrRetrieve($bill);
         $bill->load('customer', 'items', 'payments');
         $message = $this->luxuryWhatsAppBillMessage($bill);
 
@@ -499,8 +602,14 @@ class BillingController extends Controller
 
     private function invoiceData(Bill $bill): array
     {
+        $bill->load(['customer', 'appointment', 'billedBy', 'items.performer', 'payments']);
+
         return [
-            'bill' => $bill->load(['customer', 'appointment', 'billedBy', 'items.performer', 'payments']),
+            'bill' => $bill,
+            'invoiceUrl' => app(InvoiceAccessLinkService::class)->urlForExisting($bill),
+            'whatsappNotifications' => $bill->whatsappInvoiceNotifications()->with(['initiatedBy', 'events'])->latest()->get(),
+            'invoiceUrl' => app(InvoiceAccessLinkService::class)->urlForExisting($bill),
+            'whatsappNotifications' => $bill->whatsappInvoiceNotifications()->with(['initiatedBy', 'events'])->latest()->get(),
             'settings' => SalonSetting::cached(),
             'logoDataUri' => $this->logoDataUri(),
         ];
@@ -663,7 +772,8 @@ class BillingController extends Controller
             'Grand Total: '.Money::inr($bill->grand_total),
             '',
             'View / Download Your Bill',
-            route('invoice.public', $bill->invoice_public_token),
+            app(InvoiceAccessLinkService::class)->urlForExisting($bill)
+                ?? route('invoice.public', $bill->invoice_public_token),
             '',
             'Thank you for choosing 5 Star New Look Salon.',
             'Where every visit becomes an experience.',

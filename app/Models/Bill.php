@@ -32,6 +32,7 @@ class Bill extends Model
         'status',
         'idempotency_key',
         'invoice_access_token_hash',
+        'invoice_access_token_encrypted',
         'invoice_access_expires_at',
         'invoice_access_revoked_at',
         'invoice_pdf_path',
@@ -89,5 +90,10 @@ class Bill extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
+    }
+
+    public function whatsappInvoiceNotifications(): HasMany
+    {
+        return $this->hasMany(WhatsAppInvoiceNotification::class);
     }
 }

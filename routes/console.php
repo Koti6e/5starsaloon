@@ -5,6 +5,9 @@ use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use App\Services\GoogleSearchConsoleService;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Schedule;
+
+Schedule::command('whatsapp:reconcile-invoices')->everyFifteenMinutes()->withoutOverlapping();
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());

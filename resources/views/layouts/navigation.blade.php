@@ -16,6 +16,7 @@
         ['label' => 'Staff', 'short' => 'Staff', 'route' => 'admin.staff.index', 'match' => ['admin.staff.*'], 'icon' => 'staff'],
         ['label' => 'Reports', 'short' => 'Reports', 'route' => 'admin.reports.index', 'match' => ['admin.reports.*'], 'icon' => 'reports'],
         ['label' => 'Sales Report', 'short' => 'Sales', 'route' => 'admin.reports.sales', 'match' => ['admin.reports.sales'], 'icon' => 'reports'],
+        ['label' => 'Invoice WhatsApp', 'short' => 'WA Invoices', 'route' => 'admin.whatsapp-invoices.index', 'match' => ['admin.whatsapp-invoices.*'], 'icon' => 'reports'],
         ['label' => 'Backdated Billing', 'short' => 'Backdate', 'route' => 'admin.backdated-billing.create', 'match' => ['admin.backdated-billing.*'], 'icon' => 'billing'],
         ['label' => 'Customer Notifications', 'short' => 'Notify', 'route' => 'admin.customer-notifications.index', 'match' => ['admin.customer-notifications.*'], 'icon' => 'reports'],
         ['label' => 'Settings', 'short' => 'Settings', 'route' => 'admin.settings.edit', 'match' => ['admin.settings.*'], 'icon' => 'settings'],

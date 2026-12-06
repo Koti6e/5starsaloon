@@ -138,6 +138,7 @@ Route::prefix('admin')
         Route::get('/search', SearchController::class)->name('search');
         Route::get('/reports', AdminReportController::class)->name('reports.index');
         Route::get('/reports/sales', SalesReportController::class)->name('reports.sales');
+        Route::get('/whatsapp-invoices', [\App\Http\Controllers\Admin\WhatsAppInvoiceReportController::class, '__invoke'])->name('whatsapp-invoices.index');
         Route::get('/backdated-billing', [BillingController::class, 'createBackdated'])->name('backdated-billing.create');
         Route::post('/backdated-billing', [BillingController::class, 'store'])->name('backdated-billing.store');
         Route::get('/about-salonos', AboutSalonOsController::class)->name('about-salonos');
@@ -151,6 +152,7 @@ Route::prefix('admin')
         Route::get('/billing/{bill}/pdf', [BillingController::class, 'pdf'])->name('billing.pdf');
         Route::post('/billing/{bill}/invoice-link/revoke', [BillingController::class, 'revokeInvoiceLink'])->name('billing.invoice-link.revoke');
         Route::get('/billing/{bill}/whatsapp', [BillingController::class, 'whatsapp'])->name('billing.whatsapp');
+        Route::post('/billing/{bill}/whatsapp/resend', [BillingController::class, 'resendWhatsApp'])->middleware('throttle:3,1')->name('billing.whatsapp.resend');
         Route::get('/appointments', [AppointmentController::class, 'index'])->name('appointments.index');
         Route::get('/closed-dates', [SalonClosedDateController::class, 'index'])->name('closed-dates.index');
         Route::post('/closed-dates', [SalonClosedDateController::class, 'store'])->name('closed-dates.store');

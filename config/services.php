@@ -53,6 +53,7 @@ return [
         'refresh_token' => env('GOOGLE_SEARCH_CONSOLE_REFRESH_TOKEN'),
     ],
 'whatsapp' => [
+    'billing_provider' => env('WHATSAPP_BILLING_PROVIDER', 'meta'),
     'verify_token' => env('WHATSAPP_VERIFY_TOKEN'),
     'app_secret' => env('WHATSAPP_APP_SECRET'),
     'phone_number_id' => env('WHATSAPP_PHONE_NUMBER_ID'),
@@ -60,5 +61,17 @@ return [
     'access_token' => env('WHATSAPP_ACCESS_TOKEN'),
     'invoice_template' => env('WHATSAPP_INVOICE_TEMPLATE', 'salon_invoice'),
     'invoice_template_language' => env('WHATSAPP_INVOICE_TEMPLATE_LANGUAGE', 'en'),
+],
+'msg91' => [
+    'auth_key' => env('MSG91_AUTH_KEY'),
+    'integrated_number' => env('MSG91_WHATSAPP_NUMBER'),
+    'invoice_template' => env('MSG91_WHATSAPP_INVOICE_TEMPLATE'),
+    'invoice_template_id' => env('MSG91_WHATSAPP_INVOICE_TEMPLATE_ID'),
+    'invoice_language' => env('MSG91_WHATSAPP_INVOICE_LANGUAGE', 'en'),
+    'invoice_namespace' => env('MSG91_WHATSAPP_INVOICE_NAMESPACE'),
+    'invoice_url_prefix' => env('MSG91_WHATSAPP_INVOICE_URL_PREFIX'),
+    'invoice_link_lifetime_days' => (int) env('MSG91_INVOICE_LINK_LIFETIME_DAYS', 3650),
+    'endpoint' => env('MSG91_WHATSAPP_API_URL', 'https://control.msg91.com/api/v5/whatsapp/whatsapp-outbound-message/bulk'),
+    'logs_endpoint' => env('MSG91_WHATSAPP_LOGS_API_URL', 'https://control.msg91.com/api/v5/report/logs/wa'),
 ],
 ];

@@ -92,6 +92,7 @@
                 <a href="{{ route($routeRoot.'.billing.whatsapp', $bill, false) }}" class="rounded-md border border-[#c8a24a]/40 bg-[#11100d] px-4 py-3 text-center text-sm font-semibold text-[#f8efd8] shadow-sm transition hover:border-[#f4d27a] hover:text-[#f4d27a]">Open WhatsApp to share manually</a>
                 <a href="{{ route($routeRoot.'.billing.create', [], false) }}" class="rounded-md border border-emerald-400/30 bg-emerald-500/10 px-4 py-3 text-center text-sm font-semibold text-emerald-200 shadow-sm transition hover:border-emerald-300">New Bill</a>
             </div>
+            @include('billing.whatsapp-delivery')
         </div>
     </div>
 </x-app-layout>
