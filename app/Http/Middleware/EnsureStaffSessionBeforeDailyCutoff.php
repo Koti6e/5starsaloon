@@ -17,7 +17,7 @@ class EnsureStaffSessionBeforeDailyCutoff
             return $next($request);
         }
 
-        $now = now('Asia/Kolkata');
+        $now = now(config('app.timezone', 'Asia/Kolkata'));
         $loginDate = $request->session()->get('staff_login_date', $now->toDateString());
         $cutoff = $now->copy()->setTime(21, 30);
 

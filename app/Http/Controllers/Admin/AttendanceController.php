@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\StaffAttendance;
+use App\Models\StaffDailyVerification;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Illuminate\Support\Facades\DB;
 
 class AttendanceController extends Controller
 {
@@ -60,6 +62,8 @@ class AttendanceController extends Controller
             'month' => $month,
             'monthlySummary' => $monthlySummary,
             'selectedStaff' => (int) ($filters['staff'] ?? 0),
+            'manualFallbacks' => StaffDailyVerification::query()->with('staff')
+                ->where('manual_review_status', 'pending')->latest('manual_fallback_at')->limit(50)->get(),
         ]);
     }
 
@@ -97,5 +101,57 @@ class AttendanceController extends Controller
         );
 
         return back()->with('status', 'Attendance updated.');
+    }
+
+    public function reviewManualFallback(Request $request, StaffDailyVerification $verification): RedirectResponse
+    {
+        $validated = $request->validate([
+            'decision' => ['required', Rule::in(['approved', 'rejected'])],
+            'review_reason' => ['required', 'string', 'max:1000'],
+        ]);
+
+        DB::transaction(function () use ($request, $verification, $validated): void {
+            $row = StaffDailyVerification::query()->lockForUpdate()->findOrFail($verification->id);
+            abort_unless($row->verification_method === 'manual_fallback' && $row->manual_fallback_at, 404);
+            abort_if($row->manual_review_status !== 'pending', 409, 'This fallback has already been reviewed.');
+            $now = now(config('app.timezone', 'Asia/Kolkata'));
+            $row->forceFill([
+                'manual_review_status' => $validated['decision'],
+                'manual_reviewed_by' => $request->user()->id,
+                'manual_reviewed_at' => $now,
+                'manual_review_reason' => $validated['review_reason'],
+            ])->save();
+
+            $attendance = StaffAttendance::query()
+                ->where('staff_id', $row->staff_id)
+                ->whereDate('attendance_date', $row->business_date->toDateString())
+                ->where('verification_method', 'manual_fallback')
+                ->lockForUpdate()->first();
+            if (! $attendance) return;
+
+            $previousStatus = $attendance->status;
+            $previousVerification = $attendance->verification_status;
+            $newVerification = $validated['decision'] === 'approved' ? 'verified' : 'rejected';
+            $attendance->forceFill([
+                'manual_review_status' => $validated['decision'],
+                'verification_status' => $newVerification,
+                'verification_reason' => 'Manual fallback '.$validated['decision'].': '.$validated['review_reason'],
+            ])->save();
+
+            DB::table('staff_attendance_audits')->insert([
+                'attendance_id' => $attendance->id,
+                'staff_id' => $row->staff_id,
+                'admin_id' => $request->user()->id,
+                'action' => 'manual_fallback_'.$validated['decision'],
+                'previous_status' => $previousStatus,
+                'new_status' => $attendance->status,
+                'previous_verification_status' => $previousVerification,
+                'new_verification_status' => $newVerification,
+                'reason' => $validated['review_reason'],
+                'created_at' => $now,
+            ]);
+        });
+
+        return back()->with('status', 'Manual attendance fallback review recorded.');
     }
 }

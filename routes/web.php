@@ -163,6 +163,7 @@ Route::prefix('admin')
         Route::patch('/appointments/{appointment}/status', [AppointmentController::class, 'updateStatus'])->name('appointments.status.update');
         Route::get('/attendance', [AdminAttendanceController::class, 'index'])->name('attendance.index');
         Route::post('/attendance', [AdminAttendanceController::class, 'update'])->name('attendance.update');
+        Route::post('/attendance/manual-fallback/{verification}/review', [AdminAttendanceController::class, 'reviewManualFallback'])->name('attendance.manual-fallback.review');
         Route::get('/customers/{customer}/whatsapp', [AdminCustomerController::class, 'whatsapp'])->name('customers.whatsapp');
         Route::post('/customers/{customer}/whatsapp-invoice-consent', [AdminCustomerController::class, 'updateWhatsAppInvoiceConsent'])->name('customers.whatsapp-invoice-consent');
         Route::resource('customers', AdminCustomerController::class)->only(['index', 'create', 'store', 'show', 'edit', 'update']);
@@ -183,7 +184,8 @@ Route::prefix('staff')
     ->middleware(['auth', 'active', 'password.changed', 'auth.no-store', 'role:staff', 'staff.cutoff'])
     ->group(function (): void {
         Route::get('/login-selfie', [SelfieAttendanceController::class, 'create'])->name('selfie.create');
-        Route::post('/login-selfie', [SelfieAttendanceController::class, 'store'])->name('selfie.store');
+        Route::post('/login-selfie', [SelfieAttendanceController::class, 'store'])->middleware('throttle:5,1')->name('selfie.store');
+        Route::post('/attendance/manual-fallback', [SelfieAttendanceController::class, 'manualFallback'])->middleware('throttle:5,1')->name('attendance.manual-fallback');
     });
 
 Route::prefix('staff')

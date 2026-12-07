@@ -17,6 +17,26 @@
                 </div>
             @endif
 
+            @if ($manualFallbacks->isNotEmpty())
+                <section class="mb-6 rounded-xl border border-amber-400/25 bg-[#11100d] p-5">
+                    <h2 class="text-lg font-semibold text-amber-200">Manual Attendance Fallback Review</h2>
+                    <div class="mt-4 space-y-4">
+                        @foreach ($manualFallbacks as $verification)
+                            <div class="rounded-lg border border-[var(--app-border)] p-4">
+                                <p class="font-semibold text-[var(--app-text)]">{{ $verification->staff?->name }} · Manual fallback</p>
+                                <p class="mt-1 text-sm text-[var(--app-muted)]">{{ $verification->business_date->format('Y-m-d') }} — {{ $verification->manual_fallback_reason }}</p>
+                                <form method="POST" action="{{ route('admin.attendance.manual-fallback.review', $verification) }}" class="mt-3 grid gap-3 sm:grid-cols-[1fr_auto_auto]">
+                                    @csrf
+                                    <input name="review_reason" required maxlength="1000" placeholder="Review reason" class="rounded border border-[var(--app-border)] bg-black px-3 py-2 text-sm text-white">
+                                    <button name="decision" value="approved" class="rounded bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">Approve</button>
+                                    <button name="decision" value="rejected" class="rounded bg-red-800 px-4 py-2 text-sm font-semibold text-white">Reject</button>
+                                </form>
+                            </div>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+
             {{-- Date selector --}}
             <form method="GET" class="mb-6">
                 <x-admin.card class="p-5">

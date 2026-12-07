@@ -4,7 +4,7 @@ try {
     console.error('SalonOS background notifications could not be initialized.', error);
 }
 
-const CACHE_NAME = 'salonos-pwa-v3-gps-attendance';
+const CACHE_NAME = 'salonos-pwa-v4-camera-only';
 const STATIC_ASSETS = [
     '/offline.html',
     '/favicon.ico',

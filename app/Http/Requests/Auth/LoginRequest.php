@@ -42,8 +42,9 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
+        $username = $this->string('username')->lower()->trim()->toString();
         $credentials = [
-            'username' => $this->string('username')->lower()->toString(),
+            'username' => $username,
             'password' => $this->string('password')->toString(),
             'status' => 'active',
         ];
