@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -216,8 +217,17 @@ class BillingController extends Controller
             'split_payments.*.method' => ['exclude_unless:payment_method,split', 'required', 'in:cash,upi,card,other'],
             'split_payments.*.amount' => ['exclude_unless:payment_method,split', 'required', 'numeric', 'min:0.01'],
             'idempotency_key' => ['required', 'string', 'max:100'],
-            'billed_at' => $backdated ? ['required', 'date_format:Y-m-d', 'before_or_equal:'.$businessToday->toDateString()] : ['nullable', 'prohibited'],
+            'billed_at' => $backdated ? [
+                'required',
+                'date_format:Y-m-d',
+                'after_or_equal:'.$businessToday->copy()->subDays(30)->toDateString(),
+                'before_or_equal:'.$businessToday->toDateString(),
+            ] : ['nullable', 'prohibited'],
         ]);
+
+        $billingTimestamp = $backdated
+            ? Carbon::parse($validated['billed_at'], (string) config('app.timezone', 'Asia/Kolkata'))->startOfDay()
+            : now((string) config('app.timezone', 'Asia/Kolkata'));
 
         if ($existing = Bill::query()->where('idempotency_key', $validated['idempotency_key'])->first()) {
             return $this->redirectToSuccess($request, $existing);
@@ -230,7 +240,7 @@ class BillingController extends Controller
         $customerName = $this->normalizeCustomerName($validated['customer_name']);
 
         try {
-            $bill = DB::transaction(function () use ($request, $validated, $mobile, $customerName, $backdated, $businessToday): Bill {
+            $bill = DB::transaction(function () use ($request, $validated, $mobile, $customerName, $backdated, $businessToday, $billingTimestamp): Bill {
                 $appointment = null;
                 if (filled($validated['appointment_id'] ?? null)) {
                     $appointment = Appointment::query()
@@ -336,7 +346,7 @@ class BillingController extends Controller
                     'status' => 'completed',
                     'idempotency_key' => $validated['idempotency_key'],
                     'invoice_public_token' => (string) Str::uuid(),
-                    'billed_at' => now((string) config('app.timezone', 'Asia/Kolkata')),
+                    'billed_at' => $billingTimestamp,
                     'billing_date' => $backdated ? $validated['billed_at'] : $businessToday->toDateString(),
                 ]);
 

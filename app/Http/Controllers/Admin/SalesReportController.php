@@ -93,7 +93,7 @@ class SalesReportController extends Controller
         }
         $hourly = $period === 'daily' ? $bills->groupBy(fn (Bill $bill) => $bill->billed_at?->timezone($tz)->hour)->map(fn ($rows, $hour) => (object) ['hour' => $hour, 'total' => $rows->sum('grand_total'), 'bill_count' => $rows->count()])->sortKeys()->values() : collect();
         $paymentBreakdown = DB::table('payments')->join('bills', 'payments.bill_id', '=', 'bills.id')
-            ->where('bills.status', 'completed')->where('bills.billing_date', '>=', $start->toDateString())->where('bills.billing_date', '<', $end->toDateString())
+            ->where('bills.status', 'completed')->where('payments.paid_at', '>=', $start->toDateTimeString())->where('payments.paid_at', '<', $end->toDateTimeString())
             ->selectRaw('payments.payment_method, SUM(payments.amount) as total, COUNT(*) as count')->groupBy('payments.payment_method')->orderBy('payments.payment_method')->get();
         return view('admin.reports.sales', [
             'period' => $period, 'selectedDate' => $start->toDateString(), 'week' => $start->toDateString(), 'month' => $start->format('Y-m'),
@@ -176,7 +176,7 @@ class SalesReportController extends Controller
             ->where('billing_date', '>=', $start->toDateString())->where('billing_date', '<', $end->toDateString())->orderBy('billing_date')->orderBy('billed_at')->get();
         $totalSales = (float) $bills->sum('grand_total');
         $paymentBreakdown = DB::table('payments')->join('bills', 'payments.bill_id', '=', 'bills.id')
-            ->where('bills.status', 'completed')->where('bills.billing_date', '>=', $start->toDateString())->where('bills.billing_date', '<', $end->toDateString())
+            ->where('bills.status', 'completed')->where('payments.paid_at', '>=', $start->toDateTimeString())->where('payments.paid_at', '<', $end->toDateTimeString())
             ->selectRaw('payments.payment_method, SUM(payments.amount) as total, COUNT(*) as count')->groupBy('payments.payment_method')->orderBy('payments.payment_method')->get();
         $billers = $bills->groupBy('billed_by')->map(function ($rows) use ($totalSales): array {
             $sales = (float) $rows->sum('grand_total');
