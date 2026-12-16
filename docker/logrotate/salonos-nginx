@@ -1,0 +1,13 @@
+/var/log/nginx/public.log {
+    daily
+    missingok
+    rotate 14
+    compress
+    delaycompress
+    notifempty
+    create 0640 www-data www-data
+    sharedscripts
+    postrotate
+        if [ -s /run/nginx.pid ]; then /usr/sbin/nginx -s reopen; fi
+    endscript
+}

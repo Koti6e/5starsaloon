@@ -7,6 +7,9 @@ mkdir -p storage/app/public storage/framework/cache storage/framework/sessions s
 chown -R www-data:www-data storage bootstrap/cache
 chmod 0750 storage/logs
 find storage/logs -type f -name '*.log' -exec chmod 0640 {} +
+touch /var/log/nginx/public.log
+chown www-data:www-data /var/log/nginx/public.log
+chmod 0640 /var/log/nginx/public.log
 
 if [[ "${DB_CONNECTION:-}" == "mysql" ]]; then
   until mysqladmin ping -h"${DB_HOST:-mysql}" -P"${DB_PORT:-3306}" -u"${DB_USERNAME:-salonos}" -p"${DB_PASSWORD:-}" --silent; do

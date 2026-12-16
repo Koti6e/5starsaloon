@@ -32,11 +32,17 @@ RUN apt-get update \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends logrotate \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /var/www/html
 
 COPY --from=vendor /app /var/www/html
 COPY --from=assets /app/public/build /var/www/html/public/build
 COPY docker/nginx/default.conf /etc/nginx/sites-available/default
+COPY docker/logrotate/salonos-nginx /etc/logrotate.d/salonos-nginx
 COPY docker/php/production.ini /usr/local/etc/php/conf.d/99-salonos-production.ini
 COPY docker/supervisor/salonos.conf /etc/supervisor/conf.d/salonos.conf
 COPY docker/entrypoint.sh /usr/local/bin/salonos-entrypoint
