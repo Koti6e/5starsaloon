@@ -63,7 +63,7 @@ class MSG91InvoiceDeliveryTest extends TestCase
         $staff = User::factory()->create(['role' => 'staff', 'status' => 'active', 'must_change_password' => false]);
         $service = $this->service();
 
-        $response = $this->actingAs($staff)->post(route('staff.billing.store'), [
+        $response = $this->actingAsStaffWithSelfie($staff)->post(route('staff.billing.store'), [
             'customer_mobile' => '9876543210',
             'customer_name' => 'A Customer',
             'whatsapp_invoice_opt_in' => 1,
@@ -93,7 +93,7 @@ class MSG91InvoiceDeliveryTest extends TestCase
 
         $invoiceUrl = app(InvoiceAccessLinkService::class)->urlForExisting($bill->fresh());
         $this->assertNotNull($invoiceUrl);
-        $this->actingAs($staff)->get(route('staff.billing.success', $bill))->assertOk()->assertSee($invoiceUrl);
+        $this->actingAsStaffWithSelfie($staff)->get(route('staff.billing.success', $bill))->assertOk()->assertSee($invoiceUrl);
     }
 
     public function test_pdf_failure_prevents_whatsapp_notification(): void
@@ -103,7 +103,7 @@ class MSG91InvoiceDeliveryTest extends TestCase
         $staff = User::factory()->create(['role' => 'staff', 'status' => 'active', 'must_change_password' => false]);
         $service = $this->service();
 
-        $response = $this->actingAs($staff)->post(route('staff.billing.store'), [
+        $response = $this->actingAsStaffWithSelfie($staff)->post(route('staff.billing.store'), [
             'customer_mobile' => '9876543210', 'customer_name' => 'A Customer', 'whatsapp_invoice_opt_in' => 1,
             'items' => [['service_id' => $service->id, 'quantity' => 1]], 'payment_method' => 'cash', 'idempotency_key' => 'pdf-fails',
         ]);
@@ -119,7 +119,7 @@ class MSG91InvoiceDeliveryTest extends TestCase
         Queue::fake();
         $staff = User::factory()->create(['role' => 'staff', 'status' => 'active', 'must_change_password' => false]);
         $service = $this->service();
-        $this->actingAs($staff)->post(route('staff.billing.store'), [
+        $this->actingAsStaffWithSelfie($staff)->post(route('staff.billing.store'), [
             'customer_mobile' => '9876543210', 'customer_name' => 'A Customer',
             'items' => [['service_id' => $service->id, 'quantity' => 1]], 'payment_method' => 'cash', 'idempotency_key' => 'opt-out',
         ])->assertRedirect()->assertSessionHasNoErrors();
@@ -138,7 +138,7 @@ class MSG91InvoiceDeliveryTest extends TestCase
         $staff = User::factory()->create(['role' => 'staff', 'status' => 'active', 'must_change_password' => false]);
         $service = $this->service();
 
-        $this->actingAs($staff)->post(route('staff.billing.store'), [
+        $this->actingAsStaffWithSelfie($staff)->post(route('staff.billing.store'), [
             'customer_mobile' => '9876543210',
             'customer_name' => 'A Customer',
             'whatsapp_invoice_opt_in' => '0',
@@ -541,7 +541,7 @@ class MSG91InvoiceDeliveryTest extends TestCase
         $customer = Customer::factory()->create(['mobile' => '9876543210']);
         $staff = User::factory()->create(['role' => 'staff', 'status' => 'active', 'must_change_password' => false]);
 
-        $this->actingAs($staff)->post(route('admin.customers.whatsapp-invoice-consent', $customer), [
+        $this->actingAsStaffWithSelfie($staff)->post(route('admin.customers.whatsapp-invoice-consent', $customer), [
             'preference' => 'consented',
             'customer_confirmed' => '1',
         ])->assertForbidden();

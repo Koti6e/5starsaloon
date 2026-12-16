@@ -187,7 +187,7 @@
 
                     <label x-show="!customerInvoiceConsent" class="mt-3 flex items-start gap-2 text-xs text-[var(--app-muted)]">
                         <input type="checkbox" name="whatsapp_invoice_opt_in" value="1" @checked(old('whatsapp_invoice_opt_in')) class="mt-0.5 rounded border-[var(--app-border)] text-[var(--app-primary)] focus:ring-[var(--app-focus)]">
-                        <span>I agree to receive my invoices and billing receipts from 5 Star New Look Salon through WhatsApp.</span>
+                        <span>I agree to receive my invoices and billing receipts from 5 Star Newlook A/C through WhatsApp.</span>
                     </label>
                     <p x-show="customerInvoiceConsent" x-cloak class="mt-3 text-xs font-semibold text-emerald-400">WhatsApp invoice consent is already recorded for this number.</p>
 

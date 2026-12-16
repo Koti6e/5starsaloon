@@ -15,6 +15,9 @@ RUN npm run build
 
 FROM php:8.3-fpm-bookworm
 
+ARG SOURCE_REVISION=unknown
+LABEL org.opencontainers.image.revision="${SOURCE_REVISION}"
+
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         default-mysql-client \

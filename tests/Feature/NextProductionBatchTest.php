@@ -45,7 +45,7 @@ class NextProductionBatchTest extends TestCase
         $last = $this->createBill($customer, $staff, 750, now('Asia/Kolkata')->subDay(), 'completed', 'Facial');
         $this->createBill($customer, $staff, 300, now('Asia/Kolkata'), 'cancelled', 'Cancelled Service');
 
-        $response = $this->actingAs($staff)->getJson(route('staff.billing.customer-lookup', ['mobile' => $customer->mobile]))->assertOk();
+        $response = $this->actingAsStaffWithSelfie($staff)->getJson(route('staff.billing.customer-lookup', ['mobile' => $customer->mobile]))->assertOk();
         $response->assertJsonPath('customer.total_visits', 2)
             ->assertJsonPath('customer.last_bill_amount', '750.00')
             ->assertJsonPath('customer.last_services.0', 'Facial')
@@ -78,7 +78,7 @@ class NextProductionBatchTest extends TestCase
         $staff = User::factory()->create(['role' => 'staff', 'status' => 'active', 'must_change_password' => false]);
 
         $this->withSession(['_old_input' => ['split_payments' => [['method' => 'cash', 'amount' => '999.00']]]])
-            ->actingAs($staff)
+            ->actingAsStaffWithSelfie($staff)
             ->get(route('staff.billing.create'))
             ->assertOk()
             ->assertSee("splitPayments: [{method: 'cash', amount: 0}, {method: 'upi', amount: 0}]", false)
@@ -112,14 +112,16 @@ class NextProductionBatchTest extends TestCase
 
         $this->post('/login', ['username' => 'Staff1', 'password' => 'password'])
             ->assertRedirect(route('staff.selfie.create', absolute: false));
-        $this->post(route('staff.selfie.store'), ['selfie_image' => $this->selfieData()])
-            ->assertRedirect(route('staff.dashboard', absolute: false));
+        $this->post(route('staff.selfie.store'), $this->validSelfieSubmission())
+            ->assertRedirect(route('staff.dashboard', ['attendance_checkin' => 'saved'], absolute: false));
         $attendance = StaffAttendance::query()->where('staff_id', $staff->id)->firstOrFail();
         $this->assertSame('present', $attendance->status);
         $this->assertNotNull($attendance->selfie_captured_at);
 
         $this->post('/logout')->assertRedirect(route('login', absolute: false));
         $this->post('/login', ['username' => 'Staff1', 'password' => 'password'])
+            ->assertRedirect(route('staff.selfie.create', absolute: false));
+        $this->get(route('staff.selfie.create', absolute: false))
             ->assertRedirect(route('staff.dashboard', absolute: false));
         $this->assertSame(1, StaffAttendance::query()->where('staff_id', $staff->id)->count());
 
@@ -135,8 +137,12 @@ class NextProductionBatchTest extends TestCase
         $staff = User::factory()->create(['username' => 'Staff2', 'role' => 'staff', 'status' => 'active', 'must_change_password' => false]);
         $this->post('/login', ['username' => 'Staff2', 'password' => 'password'])->assertRedirect(route('staff.selfie.create', absolute: false));
 
-        $this->post(route('staff.selfie.store'), ['selfie_image' => ''])
-            ->assertSessionHasErrors('selfie_image');
+        $this->post(route('staff.selfie.store'), [
+            'selfie_image' => '',
+            'device_key' => (string) Str::uuid(),
+            'consent' => '1',
+        ])
+            ->assertSessionHasErrors('attendance');
         $this->assertDatabaseCount('staff_attendances', 0);
     }
 

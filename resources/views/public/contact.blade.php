@@ -8,7 +8,7 @@
     $whatsappDigits = preg_replace('/\D+/', '', (string) ($settings['whatsapp_number'] ?? ''));
     $whatsappDestination = strlen($whatsappDigits) === 10 ? '91'.$whatsappDigits : $whatsappDigits;
 @endphp
-<x-layouts.public :settings="$settings" title="Visit 5 Star New Look Salon in Vandalur, Chennai" description="Find 5 Star New Look A/C at Otteri Main Road, Vandalur, Chennai. Get directions, contact the salon or book an appointment.">
+<x-layouts.public :settings="$settings" title="Visit 5 Star Newlook A/C in Vandalur, Chennai" description="Find 5 Star Newlook A/C at Otteri Main Road, Vandalur, Chennai. Get directions, contact the salon or book an appointment.">
     <section class="bg-[#0d0b08] px-4 py-12 sm:px-6 lg:px-8">
         <div class="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.9fr_1.1fr]">
             <div>
@@ -24,7 +24,7 @@
                 </dl>
             </div>
             <div class="overflow-hidden rounded-lg border border-[#c8a24a]/20 bg-black lg:order-last">
-                <iframe title="Map to 5 Star New Look A/C in Vandalur" src="https://www.google.com/maps?q={{ rawurlencode($businessAddress.', '.$businessArea.', '.$businessCity.', '.$businessState.' '.$businessPincode.', India') }}&output=embed" class="h-full min-h-[320px] w-full border-0" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+                <iframe title="Map to 5 Star Newlook A/C in Vandalur" src="https://www.google.com/maps?q={{ rawurlencode($businessAddress.', '.$businessArea.', '.$businessCity.', '.$businessState.' '.$businessPincode.', India') }}&output=embed" class="h-full min-h-[320px] w-full border-0" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
             </div>
             <form method="POST" action="{{ route('contact.store') }}" class="rounded-lg border border-[#c8a24a]/20 bg-[#11100d] p-6">
                 @csrf

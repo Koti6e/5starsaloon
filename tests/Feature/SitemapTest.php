@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Service;
 use App\Models\ServiceCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 class SitemapTest extends TestCase
@@ -96,6 +97,41 @@ class SitemapTest extends TestCase
         $afterBlankXPath = new \DOMXPath($afterBlankDocument);
         $afterBlankXPath->registerNamespace('sm', 'http://www.sitemaps.org/schemas/sitemap/0.9');
         $this->assertSame(0, $afterBlankXPath->query('//sm:url[not(sm:loc) or normalize-space(sm:loc)=""]')->length);
+    }
+
+    public function test_sitemap_response_is_logged_with_safe_request_diagnostics(): void
+    {
+        $logPath = storage_path('framework/testing/sitemap-diagnostics.log');
+        config(['logging.channels.sitemap.path' => $logPath]);
+        Log::forgetChannel('sitemap');
+
+        $response = $this->withHeaders([
+            'User-Agent' => 'Sitemap diagnostic test agent',
+            'CF-Ray' => 'test-ray-id-SIN',
+            'CF-Connecting-IP' => '203.0.113.10',
+            'Cookie' => 'laravel_session=private-session-value',
+            'Authorization' => 'Bearer private-token-value',
+        ])->get('/sitemap.xml?private=query-value');
+
+        $response->assertOk()->assertHeader('Content-Type', 'application/xml; charset=UTF-8');
+        $files = glob(storage_path('framework/testing/sitemap-diagnostics-*.log')) ?: [];
+        $this->assertCount(1, $files);
+        $contents = file_get_contents($files[0]);
+
+        $this->assertStringContainsString('"method":"GET"', $contents);
+        $this->assertStringContainsString('"uri_path":"/sitemap.xml"', $contents);
+        $this->assertStringContainsString('"response_status":200', $contents);
+        $this->assertStringContainsString('"response_duration_ms":', $contents);
+        $this->assertStringContainsString('"user_agent":"Sitemap diagnostic test agent"', $contents);
+        $this->assertStringContainsString('"cf_ray":"test-ray-id-SIN"', $contents);
+        $this->assertStringContainsString('"client_ip":"', $contents);
+        $this->assertStringNotContainsString('private=query-value', $contents);
+        $this->assertStringNotContainsString('private-session-value', $contents);
+        $this->assertStringNotContainsString('private-token-value', $contents);
+
+        foreach ($files as $file) {
+            unlink($file);
+        }
     }
 
     private function service(ServiceCategory $category, string $name, string $slug, string $status): Service

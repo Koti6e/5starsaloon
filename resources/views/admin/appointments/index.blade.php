@@ -72,7 +72,7 @@
                             $dateLabel = $appointment->date?->format('d M Y');
                             $timeLabel = \Illuminate\Support\Carbon::parse($appointment->start_time)->format('h:i A');
                             $mobile = preg_replace('/\D+/', '', $appointment->customer->mobile);
-                            $whatsappMessage = "{$appointment->customer->name}, this is 5 Star New Look Salon regarding your appointment {$appointment->booking_number}.\n\nService: {$services}\nDate: {$dateLabel}\nTime: {$timeLabel}\n\nPlease confirm your attendance or any changes.";
+                            $whatsappMessage = "{$appointment->customer->name}, this is 5 Star Newlook A/C regarding your appointment {$appointment->booking_number}.\n\nService: {$services}\nDate: {$dateLabel}\nTime: {$timeLabel}\n\nPlease confirm your attendance or any changes.";
                             $statusTone = match ($appointment->status) {
                                 'pending' => 'border-[#f4d27a]/40 text-[#f4d27a]',
                                 'confirmed', 'in_progress' => 'border-[#38bdf8]/40 text-[#7dd3fc]',

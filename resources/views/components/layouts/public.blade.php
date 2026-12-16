@@ -32,10 +32,12 @@
 
     // Set default values with fallbacks. Legacy light/dark settings map into the public theme system.
     $defaultTheme = 'gold';
-    $salonName = $settings['salon_name'] ?? '5 Star New Look A/C';
+    $salonName = config('branding.name');
+    $alternateName = config('branding.alternate_name');
     $tagline = $settings['tagline'] ?? 'Look Good. Feel Great. Be Confident.';
-    $metaDescription = $description ?: ($settings['meta_description'] ?? 'Explore salon, hair care, skin care and grooming services at 5 Star New Look A/C in Vandalur, Chennai. Browse services and book an appointment online.');
-    $publicBaseUrl = app()->environment('production') ? 'https://5star.sushako.in' : rtrim(config('app.url'), '/');
+    $metaDescription = $description ?: ($settings['meta_description'] ?? 'Explore salon, hair care, skin care and grooming services at 5 Star Newlook A/C in Vandalur, Chennai. Browse services and book an appointment online.');
+    $metaDescription = str_replace(['5 Star New Look Saloon', '5 Star New Look Salon', '5 Star New Look A/C'], $salonName, $metaDescription);
+    $publicBaseUrl = app()->environment('production') ? config('branding.url') : rtrim(config('app.url'), '/');
     $businessAddress = $settings['address'] ?? '4/123, Grand Southern Trunk Road, Otteri Main Road';
     $businessArea = $settings['area'] ?? 'Vandalur';
     $businessCity = $settings['city'] ?? 'Chennai';
@@ -56,7 +58,10 @@
         return [$specification($day, $hours['opens'], '23:59'), $specification($nextDay, '00:00', $hours['closes'])];
     })->values()->all();
     $businessSchema = array_filter([
-        '@context' => 'https://schema.org', '@type' => 'BeautySalon', 'name' => $salonName,
+        '@context' => 'https://schema.org', '@type' => 'BeautySalon',
+        '@id' => $publicBaseUrl.'/#business',
+        'name' => $salonName,
+        'alternateName' => $alternateName,
         'url' => $publicBaseUrl, 'telephone' => $settings['primary_phone'] ?? null,
         'image' => secure_asset($settings['og_image'] ?? 'images/salon/premium-salon-hero.webp'),
         'hasMap' => $mapsUrl,
@@ -65,11 +70,24 @@
         'openingHoursSpecification' => $schemaHours ?: null,
         'sameAs' => array_values(array_filter([$settings['instagram_url'] ?? null, $settings['facebook_url'] ?? null, $settings['youtube_url'] ?? null])),
     ], fn ($value) => $value !== null && $value !== '');
+    $websiteSchema = [
+        '@context' => 'https://schema.org',
+        '@type' => 'WebSite',
+        'name' => $salonName,
+        'alternateName' => $alternateName,
+        'url' => $publicBaseUrl,
+        'publisher' => ['@id' => $publicBaseUrl.'/#business'],
+    ];
     $phoneHref = filled($settings['primary_phone'] ?? null) ? 'tel:'.preg_replace('/[^+\d]/', '', $settings['primary_phone']) : route('contact');
     $whatsappDigits = preg_replace('/\D+/', '', (string) ($settings['whatsapp_number'] ?? ''));
+    $whatsappMessage = str_replace(
+        ['5 Star New Look Saloon', '5 Star New Look Salon', '5 Star New Look A/C'],
+        $salonName,
+        (string) ($settings['whatsapp_default_message'] ?? 'Hello, I would like to know more about your services.')
+    );
     $whatsappEnabled = ! in_array(strtolower((string) ($settings['whatsapp_floater_enabled'] ?? '0')), ['0', 'false', 'off'], true);
     $whatsappHref = $whatsappEnabled
-        ? (filled($whatsappDigits) ? 'https://wa.me/'.(strlen($whatsappDigits) === 10 ? '91'.$whatsappDigits : $whatsappDigits).'?text='.rawurlencode($settings['whatsapp_default_message'] ?? 'Hello, I would like to know more about your services.') : route('contact'))
+        ? (filled($whatsappDigits) ? 'https://wa.me/'.(strlen($whatsappDigits) === 10 ? '91'.$whatsappDigits : $whatsappDigits).'?text='.rawurlencode($whatsappMessage) : route('contact'))
         : route('contact');
     
     $navLinks = [
@@ -81,10 +99,10 @@
         ['label' => 'Contact', 'route' => 'contact'],
     ];
     $canonicalPath = trim(request()->getPathInfo(), '/');
-    $canonicalUrl = $publicBaseUrl.($canonicalPath === '' ? '' : '/'.$canonicalPath);
+    $canonicalUrl = $publicBaseUrl.($canonicalPath === '' ? '/' : '/'.$canonicalPath);
     $effectiveRobots = request()->query() !== [] ? 'noindex,follow' : $robots;
     $pageTitle = $title ?: $salonName;
-    $breadcrumbItems = [['name' => 'Home', 'url' => $publicBaseUrl]];
+    $breadcrumbItems = [['name' => 'Home', 'url' => $publicBaseUrl.'/']];
     if (! request()->routeIs('home')) $breadcrumbItems[] = ['name' => $pageTitle, 'url' => $canonicalUrl];
     $breadcrumbSchema = count($breadcrumbItems) > 1 ? ['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => collect($breadcrumbItems)->values()->map(fn ($item, $index) => ['@type' => 'ListItem', 'position' => $index + 1, 'name' => $item['name'], 'item' => $item['url']])->all()] : null;
 @endphp
@@ -103,17 +121,19 @@
         <meta name="twitter:description" content="{{ $metaDescription }}">
         <link rel="canonical" href="{{ $canonicalUrl }}">
         <meta property="og:type" content="website">
+        <meta property="og:site_name" content="{{ $salonName }}">
         <meta property="og:title" content="{{ $pageTitle }}">
         <meta property="og:description" content="{{ $metaDescription }}">
         <meta property="og:url" content="{{ $canonicalUrl }}">
         <meta property="og:image" content="{{ secure_asset($settings['og_image'] ?? 'images/salon/premium-salon-hero.webp') }}">
         <meta name="twitter:image" content="{{ secure_asset($image ?? $settings['og_image'] ?? 'images/salon/premium-salon-hero.webp') }}">
         <script type="application/ld+json">{!! json_encode($businessSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
+        <script type="application/ld+json">{!! json_encode($websiteSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
         @if ($breadcrumbSchema)<script type="application/ld+json">{!! json_encode($breadcrumbSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>@endif
         <link rel="icon" href="{{ asset('favicon.ico') }}">
         <link rel="apple-touch-icon" href="{{ asset('images/brand/5-star-new-look-salon-logo.png') }}">
         <meta name="apple-mobile-web-app-capable" content="yes">
-        <meta name="apple-mobile-web-app-title" content="5 Star Salon">
+        <meta name="apple-mobile-web-app-title" content="{{ $salonName }}">
         <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
         <meta name="theme-color" content="#d5a93b">
         

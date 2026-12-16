@@ -14,11 +14,11 @@
             <section class="rounded-lg border border-[#c8a24a]/20 bg-[#11100d] p-6">
                 <div class="grid gap-6 lg:grid-cols-[1.4fr_1fr] lg:items-center">
                     <div class="flex items-center gap-4">
-                        <img src="{{ asset('images/brand/logo-small.webp') }}" alt="5 Star New Look Salon logo" class="h-16 w-16 rounded-full object-contain">
+                        <img src="{{ asset('images/brand/logo-small.webp') }}" alt="5 Star Newlook A/C logo" class="h-16 w-16 rounded-full object-contain">
                         <div>
                             <p class="text-sm uppercase tracking-[0.22em] text-[#a89567]">Powered by Sushako Tech</p>
                             <h2 class="mt-1 font-serif text-3xl text-[#f4d27a]">SalonOS v1.0.0</h2>
-                            <p class="mt-2 text-sm text-[#d8c8a3]">{{ $settings['salon_name'] ?? '5 Star New Look Salon' }}</p>
+                            <p class="mt-2 text-sm text-[#d8c8a3]">{{ config('branding.name') }}</p>
                         </div>
                     </div>
                     <div class="rounded-md border border-[#c8a24a]/20 bg-black p-5">

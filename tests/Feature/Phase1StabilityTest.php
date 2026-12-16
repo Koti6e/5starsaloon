@@ -65,7 +65,7 @@ class Phase1StabilityTest extends TestCase
 
         $staff = User::factory()->create(['role' => 'staff', 'status' => 'active', 'must_change_password' => false]);
 
-        $this->actingAs($staff)
+        $this->actingAsStaffWithSelfie($staff)
             ->get(route('staff.dashboard'))
             ->assertOk()
             ->assertViewHas('assignedAppointments', 0);

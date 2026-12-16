@@ -11,8 +11,9 @@
         $service && $isPackage => "Hello, I’m interested in {$service->name}. Please share the available appointment timings.",
         $service => "Hello, I’m interested in {$service->name}. Please share the available appointment timings.",
         request()->routeIs('appointments.book') && request('type') === 'home' => 'Hello, I would like to enquire about Elite Home Service availability.',
-        default => $settings['whatsapp_default_message'] ?? 'Hi 5 Star New Look Salon, I would like to know more about your services.',
+        default => $settings['whatsapp_default_message'] ?? 'Hi 5 Star Newlook A/C, I would like to know more about your services.',
     };
+    $message = str_replace(['5 Star New Look Saloon', '5 Star New Look Salon', '5 Star New Look A/C'], config('branding.name'), $message);
 @endphp
 
 @if ($enabled && strlen($digits) >= 11)
@@ -20,8 +21,8 @@
         @if (filled($settings['primary_phone'] ?? null))
         <a
         href="tel:{{ preg_replace('/[^+\d]/', '', $settings['primary_phone']) }}"
-        aria-label="Call {{ $settings['salon_name'] ?? 'the salon' }}"
-        title="Call {{ $settings['salon_name'] ?? 'the salon' }}"
+        aria-label="Call {{ config('branding.name') }}"
+        title="Call {{ config('branding.name') }}"
         class="call-pulse relative flex h-14 w-14 items-center justify-center rounded-full border border-[#f4d27a]/50 bg-[var(--accent)] text-black shadow-2xl transition hover:scale-105 focus:outline-none focus:ring-4 focus:ring-[var(--glow)]"
     >
         <svg viewBox="0 0 24 24" aria-hidden="true" class="h-7 w-7 fill-none stroke-current" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -45,7 +46,7 @@
             href="{{ $settings['google_maps_url'] }}"
             target="_blank"
             rel="noopener"
-            aria-label="Visit 5 Star New Look Salon"
+            aria-label="Visit 5 Star Newlook A/C"
             title="Visit Us"
             class="flex h-14 w-14 items-center justify-center rounded-full border border-[#f4d27a]/35 bg-[#0f0d0a] text-[#f4d27a] shadow-2xl transition hover:scale-105 focus:outline-none focus:ring-4 focus:ring-[var(--glow)]"
         >

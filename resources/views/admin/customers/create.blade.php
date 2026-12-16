@@ -253,7 +253,7 @@
 
                     <label class="flex items-start gap-2 px-4 pb-4 text-xs text-[#d8c8a3] sm:px-6">
                         <input type="checkbox" name="whatsapp_invoice_opt_in" value="1" @checked(old('whatsapp_invoice_opt_in')) class="mt-0.5 rounded border-[#c8a24a]/40">
-                        <span>I agree to receive my invoices and billing receipts from 5 Star New Look Salon through WhatsApp. Check only after the customer confirms.</span>
+                        <span>I agree to receive my invoices and billing receipts from 5 Star Newlook A/C through WhatsApp. Check only after the customer confirms.</span>
                     </label>
 
                     <!-- Card Footer -->

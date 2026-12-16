@@ -32,9 +32,12 @@ class SettingsAndPublicExperienceTest extends TestCase
         $this->actingAs($staff)->put(route('admin.settings.update'), [])->assertForbidden();
 
         $this->actingAs($admin)->put(route('admin.settings.update'), [
-            'salon_name' => '5 Star New Look A/C',
+            'salon_name' => '5 Star Newlook A/C',
             'default_theme' => 'light',
             'invoice_prefix' => '5STAR',
+            'attendance_latitude' => '12.88',
+            'attendance_longitude' => '80.08',
+            'attendance_geofence_radius' => '500',
             'whatsapp_number' => '9876543210',
             'whatsapp_floater_enabled' => '1',
             'weekly_working_hours' => [

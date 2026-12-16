@@ -1,4 +1,4 @@
-<x-layouts.public :settings="$settings" title="Privacy Policy | 5 Star New Look Salon">
+<x-layouts.public :settings="$settings" title="Privacy Policy | 5 Star Newlook A/C">
     <main class="bg-[#0d0b08] px-4 py-16 text-[#eadfca] sm:px-6 lg:px-8">
         <div class="mx-auto max-w-4xl">
             <div class="mb-10">
@@ -17,7 +17,7 @@
                 <section>
                     <h2 class="font-serif text-2xl text-[#f4d27a]">1. Introduction</h2>
                     <p class="mt-4">
-                        5 Star New Look Salon respects your privacy and is committed to protecting
+                        5 Star Newlook A/C respects your privacy and is committed to protecting
                         the personal information you provide when using our website, appointment
                         services, salon services, billing services, and customer communication
                         services.
@@ -46,7 +46,7 @@
                 <section>
                     <h2 class="font-serif text-2xl text-[#f4d27a]">4. WhatsApp Communications</h2>
                     <p class="mt-4">
-                        If you communicate with 5 Star New Look Salon through WhatsApp, information
+                        If you communicate with 5 Star Newlook A/C through WhatsApp, information
                         contained in those communications may be processed to respond to your
                         enquiries, manage appointments, provide service-related information, and
                         communicate billing or other customer-service information.
@@ -130,7 +130,7 @@
                     <h2 class="font-serif text-2xl text-[#f4d27a]">11. Contact Us</h2>
                     <p class="mt-4">
                         If you have questions about this Privacy Policy or wish to make a privacy
-                        request, please contact 5 Star New Look Salon through the contact details
+                        request, please contact 5 Star Newlook A/C through the contact details
                         provided on our website.
                     </p>
                 </section>

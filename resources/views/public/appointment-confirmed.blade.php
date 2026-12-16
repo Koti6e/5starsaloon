@@ -1,4 +1,4 @@
-<x-layouts.public :settings="$settings" title="Appointment Confirmed | 5 Star New Look A/C" robots="noindex,nofollow,noarchive">
+<x-layouts.public :settings="$settings" title="Appointment Confirmed | 5 Star Newlook A/C" robots="noindex,nofollow,noarchive">
     <section class="bg-[#0d0b08] px-4 py-12 sm:px-6 lg:px-8">
         <div class="mx-auto max-w-3xl">
 
@@ -102,7 +102,7 @@
                 <!-- Salon Contact Details -->
                 <div class="mt-8 rounded-md border border-[#c8a24a]/20 bg-[#161410] p-4 text-xs text-[#d8c8a3]">
                     <h3 class="font-semibold text-[#f4d27a] uppercase tracking-wider">Salon Location & Hours</h3>
-                    <p class="mt-1">{{ $settings['salon_name'] ?? '5 Star New Look A/C' }}</p>
+                    <p class="mt-1">{{ config('branding.name') }}</p>
                     @if (filled($settings['address'] ?? null))<p class="mt-0.5">{{ $settings['address'] }}</p>@endif
                     <p class="mt-2">Opening schedule:</p>
                     <x-public-opening-hours :settings="$settings" />

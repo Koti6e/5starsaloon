@@ -1,13 +1,17 @@
-<x-layouts.public :settings="$settings" title="{{ $service->name }} in Vandalur | 5 Star New Look A/C" description="{{ \Illuminate\Support\Str::limit(strip_tags($service->detailed_description ?: $service->short_description ?: $service->name.' at 5 Star New Look A/C in Vandalur.'), 155) }}">
+<x-layouts.public :settings="$settings" title="{{ $service->name }} in Vandalur | 5 Star Newlook A/C" description="{{ str_contains(strtolower($service->name), 'dandruff') ? 'Hair dandruff removal service at 5 Star Newlook A/C in Vandalur, Chennai.' : \Illuminate\Support\Str::limit(strip_tags($service->detailed_description ?: $service->short_description ?: $service->name.' at 5 Star Newlook A/C in Vandalur.'), 155) }}">
     @php
+        $isDandruffService = str_contains(strtolower($service->name), 'dandruff');
+        $serviceDescription = $isDandruffService
+            ? 'Hair dandruff removal service at 5 Star Newlook A/C in Vandalur, Chennai.'
+            : ($service->detailed_description ?: $service->short_description);
         $serviceSchema = array_filter([
             '@context' => 'https://schema.org',
             '@type' => 'Service',
             'name' => $service->name,
             'serviceType' => $service->publicCategoryName(),
-            'description' => $service->detailed_description ?: $service->short_description,
+            'description' => $serviceDescription,
             'url' => route('services.show', $service),
-            'provider' => ['@type' => 'BeautySalon', 'name' => $settings['salon_name'] ?? '5 Star New Look A/C'],
+            'provider' => ['@type' => 'BeautySalon', 'name' => config('branding.name')],
             'offers' => $service->price_type !== 'contact' && $service->currentPrice() ? [
                 '@type' => 'Offer', 'price' => $service->currentPrice(), 'priceCurrency' => $service->currency_code ?: 'INR',
                 'url' => route('appointments.book', ['service' => $service->slug]),
@@ -36,7 +40,7 @@
             <div>
                 <p class="text-sm font-semibold uppercase text-[#c8a24a]">{{ $service->publicCategoryName() }}</p>
                 <h1 class="mt-3 font-serif text-4xl text-[#fff9ea]">{{ $service->name }}</h1>
-                <p class="mt-5 text-lg leading-8 text-[#d8c8a3]">{{ $service->detailed_description ?: $service->short_description }}</p>
+                <p class="mt-5 text-lg leading-8 text-[#d8c8a3]">{{ $serviceDescription }}</p>
                 <div class="mt-6 flex flex-wrap gap-4 text-[#f8efd8]">
                     @if ($service->duration_minutes)
                         <span>{{ $service->duration_minutes }} minutes</span>

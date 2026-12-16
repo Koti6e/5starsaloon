@@ -10,7 +10,7 @@ class SalonSettingSeeder extends Seeder
     public function run(): void
     {
         $settings = [
-            'salon_name' => '5 Star New Look A/C',
+            'salon_name' => '5 Star Newlook A/C',
             'tagline' => 'Look Good. Feel Great. Be Confident.',
             'logo' => 'images/brand/logo-full.webp',
             'logo_mark' => 'images/brand/logo-mark.webp',
@@ -34,8 +34,8 @@ class SalonSettingSeeder extends Seeder
             'next_invoice_number' => '1',
             'appointment_slot_duration' => '30',
             'default_home_visit_charge' => '0',
-            'invoice_footer_text' => 'Thank you for choosing 5 Star New Look Salon. Look Good. Feel Great. Be Confident.',
-            'invoice_thank_you_message' => 'Thank you for visiting 5 Star New Look Salon.',
+            'invoice_footer_text' => 'Thank you for choosing 5 Star Newlook A/C. Look Good. Feel Great. Be Confident.',
+            'invoice_thank_you_message' => 'Thank you for visiting 5 Star Newlook A/C.',
             'promotion_enabled' => '0',
             'promotion_title' => '',
             'promotion_subtitle' => '',

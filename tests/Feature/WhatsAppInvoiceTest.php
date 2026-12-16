@@ -174,9 +174,9 @@ class WhatsAppInvoiceTest extends TestCase
             'idempotency_key' => 'unique-invoice',
         ];
 
-        $this->actingAs($staff)->post(route('staff.billing.store'), [...$payload, 'items' => []])->assertSessionHasErrors('items');
-        $this->actingAs($staff)->post(route('staff.billing.store'), $payload)->assertRedirect();
-        $this->actingAs($staff)->post(route('staff.billing.store'), $payload)->assertRedirect();
+        $this->actingAsStaffWithSelfie($staff)->post(route('staff.billing.store'), [...$payload, 'items' => []])->assertSessionHasErrors('items');
+        $this->actingAsStaffWithSelfie($staff)->post(route('staff.billing.store'), $payload)->assertRedirect();
+        $this->actingAsStaffWithSelfie($staff)->post(route('staff.billing.store'), $payload)->assertRedirect();
 
         Http::assertSentCount(1);
         $this->assertSame(1, Bill::query()->count());
@@ -190,7 +190,7 @@ class WhatsAppInvoiceTest extends TestCase
         $sender->shouldReceive('sendInvoice')->once()->andReturn(true);
         $this->app->instance(WhatsAppInvoiceService::class, $sender);
 
-        $this->actingAs($staff)->post(route('staff.billing.store'), [
+        $this->actingAsStaffWithSelfie($staff)->post(route('staff.billing.store'), [
             'customer_mobile' => '9876543210',
             'customer_name' => 'Demo Customer',
             'whatsapp_invoice_opt_in' => 1,
@@ -288,7 +288,7 @@ class WhatsAppInvoiceTest extends TestCase
             ];
         }
 
-        $response = $this->actingAs($staff)->post(route('staff.billing.store'), $payload);
+        $response = $this->actingAsStaffWithSelfie($staff)->post(route('staff.billing.store'), $payload);
         $response->assertRedirect()->assertSessionHasNoErrors();
 
         return Bill::query()->where('idempotency_key', $key)->with('payments', 'customer')->firstOrFail();

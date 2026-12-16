@@ -16,7 +16,7 @@
         </button>
 
         <a href="{{ route($routeRoot.'.dashboard') }}" class="flex min-w-0 items-center gap-2 lg:hidden">
-            <img src="{{ asset('images/brand/logo-small.webp') }}" alt="5 Star New Look Salon" class="h-8 w-8 rounded-xl object-contain">
+            <img src="{{ asset('images/brand/logo-small.webp') }}" alt="5 Star Newlook A/C" class="h-8 w-8 rounded-xl object-contain">
             <span class="min-w-0">
                 <span class="block truncate text-sm font-bold text-[var(--app-text)]">SalonOS</span>
                 <span class="block truncate text-[10px] uppercase tracking-[0.14em] text-[var(--app-subtle)]">{{ $user->isAdmin() ? 'Captain' : 'Staff' }}</span>

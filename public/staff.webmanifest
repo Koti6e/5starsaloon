@@ -2,7 +2,7 @@
   "id": "/login?app=staff",
   "name": "5 Star SalonOS Staff",
   "short_name": "SalonOS Staff",
-  "description": "Secure staff and administration workspace for 5 Star New Look Salon.",
+  "description": "Secure staff and administration workspace for 5 Star Newlook A/C.",
   "start_url": "/login?app=staff",
   "scope": "/",
   "display": "standalone",

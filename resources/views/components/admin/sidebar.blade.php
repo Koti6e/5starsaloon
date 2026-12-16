@@ -6,10 +6,10 @@
 >
     <div class="flex h-16 items-center justify-between border-b border-[var(--app-border)] px-4">
         <a href="{{ route($routeRoot.'.dashboard') }}" class="flex min-w-0 items-center gap-3">
-            <img src="{{ asset('images/brand/logo-small.webp') }}" alt="5 Star New Look Salon logo" class="h-11 w-11 rounded-2xl object-contain ring-1 ring-[var(--accent-border)]">
+            <img src="{{ asset('images/brand/logo-small.webp') }}" alt="5 Star Newlook A/C logo" class="h-11 w-11 rounded-2xl object-contain ring-1 ring-[var(--accent-border)]">
             <span class="min-w-0" x-show="! collapsed" x-transition>
                 <span class="block truncate font-serif text-lg text-[var(--app-primary)]">SalonOS</span>
-                <span class="block truncate text-[11px] uppercase tracking-[0.18em] text-[var(--app-subtle)]">5 Star New Look</span>
+                <span class="block truncate text-[11px] uppercase tracking-[0.18em] text-[var(--app-subtle)]">5 Star Newlook A/C</span>
             </span>
         </a>
         <button type="button" class="rounded-full border border-[var(--app-border)] p-2 text-[var(--app-text)] lg:hidden" @click="sidebarOpen = false">

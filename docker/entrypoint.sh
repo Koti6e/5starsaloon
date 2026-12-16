@@ -3,8 +3,10 @@ set -euo pipefail
 
 cd /var/www/html
 
-mkdir -p storage/app/public storage/framework/cache storage/framework/sessions storage/framework/views bootstrap/cache
+mkdir -p storage/app/public storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
 chown -R www-data:www-data storage bootstrap/cache
+chmod 0750 storage/logs
+find storage/logs -type f -name '*.log' -exec chmod 0640 {} +
 
 if [[ "${DB_CONNECTION:-}" == "mysql" ]]; then
   until mysqladmin ping -h"${DB_HOST:-mysql}" -P"${DB_PORT:-3306}" -u"${DB_USERNAME:-salonos}" -p"${DB_PASSWORD:-}" --silent; do

@@ -27,8 +27,8 @@ class BillingTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin', 'status' => 'active', 'must_change_password' => false]);
         $staff = User::factory()->create(['role' => 'staff', 'status' => 'active', 'must_change_password' => false]);
         $service = $this->service();
-        $this->actingAs($staff)->get(route('admin.backdated-billing.create'))->assertForbidden();
-        $this->actingAs($staff)->post(route('admin.backdated-billing.store'), [])->assertForbidden();
+        $this->actingAsStaffWithSelfie($staff)->get(route('admin.backdated-billing.create'))->assertForbidden();
+        $this->actingAsStaffWithSelfie($staff)->post(route('admin.backdated-billing.store'), [])->assertForbidden();
         $response = $this->actingAs($admin)->post(route('admin.backdated-billing.store'), [
             'customer_mobile' => '9876543210', 'customer_name' => 'Demo Customer',
             'items' => [['service_id' => $service->id, 'quantity' => 1]],
@@ -64,7 +64,7 @@ class BillingTest extends TestCase
         $staff = User::factory()->create(['role' => 'staff', 'status' => 'active', 'must_change_password' => false]);
         $this->service();
 
-        $this->actingAs($staff)
+        $this->actingAsStaffWithSelfie($staff)
             ->get(route('staff.billing.create'))
             ->assertOk()
             ->assertSee('Quick Billing')
@@ -80,7 +80,7 @@ class BillingTest extends TestCase
         $staff = User::factory()->create(['role' => 'staff', 'status' => 'active', 'must_change_password' => false]);
         $this->service();
 
-        $this->actingAs($staff)
+        $this->actingAsStaffWithSelfie($staff)
             ->get(route('staff.billing.create'))
             ->assertOk()
             ->assertSee('@submit.prevent="submitBilling($event)"', false)
@@ -121,7 +121,7 @@ class BillingTest extends TestCase
         $staff = User::factory()->create(['role' => 'staff', 'status' => 'active', 'must_change_password' => false]);
         $service = $this->service(['name' => 'Instant Favorite', 'is_featured' => true]);
 
-        $this->actingAs($staff)
+        $this->actingAsStaffWithSelfie($staff)
             ->get(route('staff.billing.create'))
             ->assertOk()
             ->assertSee('Instant Favorite')
@@ -187,7 +187,7 @@ class BillingTest extends TestCase
         ]);
         $deleted->delete();
 
-        $response = $this->actingAs($staff)->get(route('staff.billing.create'))->assertOk();
+        $response = $this->actingAsStaffWithSelfie($staff)->get(route('staff.billing.create'))->assertOk();
 
         $response->assertSee($activeInternal->name);
         $response->assertSee($activePackage->name);
@@ -199,7 +199,7 @@ class BillingTest extends TestCase
     {
         $staff = User::factory()->create(['role' => 'staff', 'status' => 'active', 'must_change_password' => false]);
 
-        $response = $this->actingAs($staff)->get(route('staff.billing.create'))->assertOk();
+        $response = $this->actingAsStaffWithSelfie($staff)->get(route('staff.billing.create'))->assertOk();
 
         foreach (['Haircut', 'Beard Trim', 'Hair Wash', 'Hair Colour', 'Hair Spa', 'Facial', 'Gold Facial', 'Diamond Facial', 'Oil Massage', 'De Tan', 'Ear Piercing'] as $serviceName) {
             $response->assertSee($serviceName);
@@ -227,7 +227,7 @@ class BillingTest extends TestCase
             'is_salon_service_available' => false,
         ]);
 
-        $this->actingAs($staff)->post(route('staff.billing.store'), [
+        $this->actingAsStaffWithSelfie($staff)->post(route('staff.billing.store'), [
             'customer_mobile' => '9876543210',
             'customer_name' => 'Demo Customer',
             'items' => [['service_id' => $service->id, 'quantity' => 1]],
@@ -246,7 +246,7 @@ class BillingTest extends TestCase
         $otherStaff = User::factory()->create(['role' => 'staff', 'status' => 'active']);
         $service = $this->service(['price' => '500.00']);
 
-        $response = $this->actingAs($staff)->post(route('staff.billing.store'), [
+        $response = $this->actingAsStaffWithSelfie($staff)->post(route('staff.billing.store'), [
             'customer_mobile' => '9876543210',
             'customer_name' => 'Asha Customer',
             'items' => [[
@@ -276,7 +276,7 @@ class BillingTest extends TestCase
         $staff = User::factory()->create(['role' => 'staff', 'status' => 'active', 'must_change_password' => false]);
         $service = $this->service(['price' => '120.00']);
 
-        $this->actingAs($staff)->post(route('staff.billing.store'), [
+        $this->actingAsStaffWithSelfie($staff)->post(route('staff.billing.store'), [
             'customer_mobile' => '9876543210',
             'customer_name' => 'Demo Customer',
             'items' => [['service_id' => $service->id, 'quantity' => 1]],
@@ -358,7 +358,7 @@ class BillingTest extends TestCase
             'status' => 'active',
         ]);
 
-        $this->actingAs($staff)
+        $this->actingAsStaffWithSelfie($staff)
             ->getJson(route('staff.billing.customer-lookup', ['mobile' => '9876543210']))
             ->assertOk()
             ->assertJsonPath('found', true)
@@ -373,7 +373,7 @@ class BillingTest extends TestCase
         Customer::factory()->create(['name' => 'Kumar', 'mobile' => '9445987654']);
         Customer::factory()->create(['name' => 'Different', 'mobile' => '9000011111']);
 
-        $this->actingAs($staff)
+        $this->actingAsStaffWithSelfie($staff)
             ->getJson(route('staff.billing.customer-lookup', ['q' => '9445']))
             ->assertOk()
             ->assertJsonPath('customers.0.name', 'Koteeswaran')
@@ -387,7 +387,7 @@ class BillingTest extends TestCase
         Customer::factory()->create(['name' => 'Koteeswaran', 'mobile' => '9445123456']);
         Customer::factory()->create(['name' => 'Kumar', 'mobile' => '9445987654']);
 
-        $this->actingAs($staff)
+        $this->actingAsStaffWithSelfie($staff)
             ->getJson(route('staff.billing.customer-lookup', ['q' => 'Koti']))
             ->assertOk()
             ->assertJsonPath('customers.0.name', 'Koteeswaran')
@@ -409,8 +409,8 @@ class BillingTest extends TestCase
             'idempotency_key' => 'same-submit',
         ];
 
-        $this->actingAs($staff)->post(route('staff.billing.store'), $payload)->assertRedirect();
-        $this->actingAs($staff)->post(route('staff.billing.store'), $payload)->assertRedirect();
+        $this->actingAsStaffWithSelfie($staff)->post(route('staff.billing.store'), $payload)->assertRedirect();
+        $this->actingAsStaffWithSelfie($staff)->post(route('staff.billing.store'), $payload)->assertRedirect();
 
         $this->assertSame(1, Bill::query()->count());
     }
@@ -420,7 +420,7 @@ class BillingTest extends TestCase
         $staff = User::factory()->create(['role' => 'staff', 'status' => 'active', 'must_change_password' => false]);
         $service = $this->service(['price' => '500.00']);
 
-        $this->actingAs($staff)->post(route('staff.billing.store'), [
+        $this->actingAsStaffWithSelfie($staff)->post(route('staff.billing.store'), [
             'customer_mobile' => '9876543210',
             'customer_name' => 'Asha Customer',
             'items' => [['service_id' => $service->id, 'quantity' => 1]],
@@ -443,7 +443,7 @@ class BillingTest extends TestCase
         $service = $this->service(['price' => '120.00']);
 
         foreach (['upi', 'card'] as $method) {
-            $this->actingAs($staff)->post(route('staff.billing.store'), [
+            $this->actingAsStaffWithSelfie($staff)->post(route('staff.billing.store'), [
                 'customer_mobile' => '9876543210',
                 'customer_name' => 'Demo Customer',
                 'items' => [['service_id' => $service->id, 'quantity' => 1]],
@@ -477,7 +477,7 @@ class BillingTest extends TestCase
             'is_salon_service_available' => true,
         ]);
 
-        $this->actingAs($staff)->post(route('staff.billing.store'), [
+        $this->actingAsStaffWithSelfie($staff)->post(route('staff.billing.store'), [
             'customer_mobile' => '9876543210',
             'customer_name' => 'Demo Customer',
             'items' => [
@@ -504,7 +504,7 @@ class BillingTest extends TestCase
             'status' => 'active',
         ]);
 
-        $this->actingAs($staff)->post(route('staff.billing.store'), [
+        $this->actingAsStaffWithSelfie($staff)->post(route('staff.billing.store'), [
             'customer_mobile' => '+91 98765 43210',
             'customer_name' => 'Updated Name',
             'items' => [['service_id' => $service->id, 'quantity' => 1]],
@@ -523,7 +523,7 @@ class BillingTest extends TestCase
         $service = $this->service(['price' => '120.00']);
 
         foreach (['first-sequence', 'second-sequence'] as $key) {
-            $this->actingAs($staff)->post(route('staff.billing.store'), [
+            $this->actingAsStaffWithSelfie($staff)->post(route('staff.billing.store'), [
                 'customer_mobile' => '9876543210',
                 'customer_name' => 'Demo Customer',
                 'items' => [['service_id' => $service->id, 'quantity' => 1]],
@@ -542,7 +542,7 @@ class BillingTest extends TestCase
         $staff = User::factory()->create(['role' => 'staff', 'status' => 'active', 'must_change_password' => false]);
         $service = $this->service(['price' => '120.00']);
 
-        $this->actingAs($staff)->from(route('staff.billing.create'))->post(route('staff.billing.store'), [
+        $this->actingAsStaffWithSelfie($staff)->from(route('staff.billing.create'))->post(route('staff.billing.store'), [
             'customer_mobile' => '9876543210',
             'customer_name' => 'Rajesh',
             'items' => [
@@ -559,7 +559,7 @@ class BillingTest extends TestCase
         $staff = User::factory()->create(['role' => 'staff', 'status' => 'active', 'must_change_password' => false]);
         $service = $this->service(['price' => '120.00']);
 
-        $this->actingAs($staff)->post(route('staff.billing.store'), [
+        $this->actingAsStaffWithSelfie($staff)->post(route('staff.billing.store'), [
             'customer_mobile' => '9876543210',
             'customer_name' => 'Rajesh',
             'items' => [[
@@ -572,7 +572,7 @@ class BillingTest extends TestCase
 
         $bill = Bill::query()->firstOrFail();
 
-        $this->actingAs($staff)
+        $this->actingAsStaffWithSelfie($staff)
             ->get(route('staff.billing.pdf', $bill))
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf');
@@ -583,7 +583,7 @@ class BillingTest extends TestCase
         $staff = User::factory()->create(['role' => 'staff', 'status' => 'active', 'must_change_password' => false]);
         $service = $this->service(['price_type' => 'starting_from', 'price' => '700.00', 'minimum_price' => '700.00']);
 
-        $this->actingAs($staff)->from(route('staff.billing.create'))->post(route('staff.billing.store'), [
+        $this->actingAsStaffWithSelfie($staff)->from(route('staff.billing.create'))->post(route('staff.billing.store'), [
             'customer_mobile' => '9876543210',
             'customer_name' => 'Asha Customer',
             'items' => [[
@@ -607,7 +607,7 @@ class BillingTest extends TestCase
             'maximum_price' => '400.00',
         ]);
 
-        $this->actingAs($staff)->from(route('staff.billing.create'))->post(route('staff.billing.store'), [
+        $this->actingAsStaffWithSelfie($staff)->from(route('staff.billing.create'))->post(route('staff.billing.store'), [
             'customer_mobile' => '9876543210',
             'customer_name' => 'Asha Customer',
             'items' => [[
@@ -619,7 +619,7 @@ class BillingTest extends TestCase
             'idempotency_key' => 'highlight-too-low',
         ])->assertSessionHasErrors('items.0.confirmed_price');
 
-        $this->actingAs($staff)->post(route('staff.billing.store'), [
+        $this->actingAsStaffWithSelfie($staff)->post(route('staff.billing.store'), [
             'customer_mobile' => '9876543210',
             'customer_name' => 'Asha Customer',
             'items' => [[
@@ -638,7 +638,7 @@ class BillingTest extends TestCase
     {
         $staff = User::factory()->create(['role' => 'staff', 'status' => 'active', 'must_change_password' => false]);
 
-        $this->actingAs($staff)->post(route('staff.billing.store'), [
+        $this->actingAsStaffWithSelfie($staff)->post(route('staff.billing.store'), [
             'customer_mobile' => '9876543210',
             'customer_name' => 'Asha Customer',
             'items' => [[
@@ -685,7 +685,7 @@ class BillingTest extends TestCase
         $staff = User::factory()->create(['role' => 'staff', 'status' => 'active', 'must_change_password' => false]);
         $service = $this->service(['price' => '120.00']);
 
-        $this->actingAs($staff)->post(route('staff.billing.store'), [
+        $this->actingAsStaffWithSelfie($staff)->post(route('staff.billing.store'), [
             'customer_mobile' => '9876543210',
             'customer_name' => 'Demo Customer',
             'items' => [['service_id' => $service->id, 'quantity' => 1]],
@@ -695,7 +695,7 @@ class BillingTest extends TestCase
 
         $bill = Bill::query()->firstOrFail();
 
-        $this->actingAs($staff)
+        $this->actingAsStaffWithSelfie($staff)
             ->get(route('staff.billing.complete', $bill))
             ->assertOk()
             ->assertSee('Billing Completed Successfully')
@@ -707,21 +707,21 @@ class BillingTest extends TestCase
             ->assertSee('/staff/billing/create', false)
             ->assertDontSee('href="#"', false);
 
-        $this->actingAs($staff)
+        $this->actingAsStaffWithSelfie($staff)
             ->get(route('staff.billing.show', $bill))
             ->assertOk()
-            ->assertSee('5 Star New Look Salon')
+            ->assertSee('5 Star Newlook A/C')
             ->assertSee('Hair Cut')
             ->assertSee('PAID')
             ->assertSee('Authorised Signature')
-            ->assertSee('Thank you for choosing 5 Star New Look Salon')
+            ->assertSee('Thank you for choosing 5 Star Newlook A/C')
             ->assertDontSee('Performer')
             ->assertDontSee('Home Service Charge')
             ->assertDontSee('₹0')
             ->assertDontSee('GST')
             ->assertDontSee('Tax');
 
-        $this->actingAs($staff)
+        $this->actingAsStaffWithSelfie($staff)
             ->get(route('staff.billing.print', $bill))
             ->assertOk()
             ->assertSee('window.print()', false)
@@ -736,7 +736,7 @@ class BillingTest extends TestCase
         $otherStaff = User::factory()->create(['role' => 'staff', 'status' => 'active', 'must_change_password' => false]);
         $service = $this->service(['price' => '120.00']);
 
-        $this->actingAs($staff)->post(route('staff.billing.store'), [
+        $this->actingAsStaffWithSelfie($staff)->post(route('staff.billing.store'), [
             'customer_mobile' => '9876543210',
             'customer_name' => 'Demo Customer',
             'items' => [['service_id' => $service->id, 'quantity' => 1]],
@@ -744,7 +744,7 @@ class BillingTest extends TestCase
             'idempotency_key' => 'owned-by-staff',
         ]);
 
-        $this->actingAs($otherStaff)
+        $this->actingAsStaffWithSelfie($otherStaff)
             ->get(route('staff.billing.success', Bill::query()->firstOrFail()))
             ->assertForbidden();
     }
@@ -754,7 +754,7 @@ class BillingTest extends TestCase
         $staff = User::factory()->create(['role' => 'staff', 'status' => 'active', 'must_change_password' => false]);
         $service = $this->service(['price' => '120.00']);
 
-        $this->actingAs($staff)->post(route('staff.billing.store'), [
+        $this->actingAsStaffWithSelfie($staff)->post(route('staff.billing.store'), [
             'customer_mobile' => '9876543210',
             'customer_name' => 'Demo Customer',
             'items' => [['service_id' => $service->id, 'quantity' => 1]],
@@ -763,7 +763,7 @@ class BillingTest extends TestCase
         ]);
 
         $bill = Bill::query()->firstOrFail();
-        $response = $this->actingAs($staff)->get(route('staff.billing.whatsapp', $bill));
+        $response = $this->actingAsStaffWithSelfie($staff)->get(route('staff.billing.whatsapp', $bill));
         $location = $response->headers->get('Location');
 
         $response->assertRedirect();
@@ -790,7 +790,7 @@ class BillingTest extends TestCase
         $staff = User::factory()->create(['role' => 'staff', 'status' => 'active', 'must_change_password' => false]);
         $service = $this->service(['price' => '120.00']);
 
-        $this->actingAs($staff)->post(route('staff.billing.store'), [
+        $this->actingAsStaffWithSelfie($staff)->post(route('staff.billing.store'), [
             'customer_mobile' => '9876543210',
             'customer_name' => 'Rajesh',
             'items' => [['service_id' => $service->id, 'quantity' => 1]],
@@ -825,14 +825,14 @@ class BillingTest extends TestCase
             'duration_minutes' => 30,
         ]);
 
-        $this->actingAs($staff)
+        $this->actingAsStaffWithSelfie($staff)
             ->get(route('staff.billing.create', ['appointment_id' => $appointment->id]))
             ->assertOk()
             ->assertSee('name="appointment_id" value="'.$appointment->id.'"', false)
             ->assertSee('Appointment Customer')
             ->assertSee('9876543210');
 
-        $this->actingAs($staff)->post(route('staff.billing.store'), [
+        $this->actingAsStaffWithSelfie($staff)->post(route('staff.billing.store'), [
             'appointment_id' => $appointment->id,
             'customer_mobile' => '9876543210',
             'customer_name' => 'Appointment Customer',
@@ -853,7 +853,7 @@ class BillingTest extends TestCase
         $staff = User::factory()->create(['role' => 'staff', 'status' => 'active', 'must_change_password' => false]);
         $service = $this->service(['price' => '120.00']);
 
-        $this->actingAs($staff)->from(route('staff.billing.create'))->post(route('staff.billing.store'), [
+        $this->actingAsStaffWithSelfie($staff)->from(route('staff.billing.create'))->post(route('staff.billing.store'), [
             'customer_mobile' => '9876543210',
             'customer_name' => 'Rajesh',
             'items' => [['service_id' => $service->id, 'quantity' => 1]],
@@ -867,7 +867,7 @@ class BillingTest extends TestCase
         $staff = User::factory()->create(['role' => 'staff', 'status' => 'active', 'must_change_password' => false]);
         $this->service();
 
-        $response = $this->actingAs($staff)->get(route('staff.billing.create'))->assertOk();
+        $response = $this->actingAsStaffWithSelfie($staff)->get(route('staff.billing.create'))->assertOk();
 
         $response->assertDontSee('transaction_reference');
         $response->assertDontSee('Transaction reference');

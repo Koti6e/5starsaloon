@@ -1,0 +1,53 @@
+services:
+  mysql-test:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: jarvis_salon_testing
+      MYSQL_USER: salonos_test
+      MYSQL_PASSWORD: salonos_test_only
+      MYSQL_ROOT_PASSWORD: salonos_test_root_only
+    command: ["--innodb-buffer-pool-size=256M", "--max-connections=30"]
+    volumes:
+      - ./docker/mysql-test/01-grants.sql:/docker-entrypoint-initdb.d/01-grants.sql:ro
+      - brand_release_test_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u$${MYSQL_USER} -p$${MYSQL_PASSWORD} --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    mem_limit: 768m
+    cpus: 1.0
+
+  test-runner:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+      args:
+        SOURCE_REVISION: ${SOURCE_REVISION:-unknown}
+    image: salonos-brand-release-test:becc044a
+    environment:
+      APP_ENV: testing
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      APP_DEBUG: "true"
+      DB_CONNECTION: mysql
+      DB_HOST: mysql-test
+      DB_PORT: "3306"
+      DB_DATABASE: jarvis_salon_testing
+      DB_USERNAME: salonos_test
+      DB_PASSWORD: salonos_test_only
+      DB_URL: ""
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: array
+      BCRYPT_ROUNDS: "4"
+    depends_on:
+      mysql-test:
+        condition: service_healthy
+    mem_limit: 1536m
+    cpus: 2.0
+    command: ["vendor/bin/phpunit", "--testsuite", "Feature"]
+
+volumes:
+  brand_release_test_mysql_data:

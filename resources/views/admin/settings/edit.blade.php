@@ -10,7 +10,7 @@
             @endif
 
             <p class="mb-5 rounded-md border border-[var(--app-border)] bg-[var(--app-surface-elevated)] p-4 text-sm leading-6 text-[var(--app-text-muted)]">
-                Store verified business details from the exact “5 Star New Look A/C” Google Maps listing here. The listing’s full address, Maps URL or Place ID, coordinates, phone and opening hours have not been independently verified yet. Public contact details and structured data use only values saved in these settings.
+                Store verified business details from the exact “5 Star Newlook A/C” Google Maps listing here. The listing’s full address, Maps URL or Place ID, coordinates, phone and opening hours have not been independently verified yet. Public contact details and structured data use only values saved in these settings.
             </p>
 
             <form method="POST" action="{{ route('admin.settings.update') }}" enctype="multipart/form-data" class="space-y-6">

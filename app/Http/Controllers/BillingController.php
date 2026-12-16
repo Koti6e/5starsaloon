@@ -784,7 +784,7 @@ class BillingController extends Controller
             app(InvoiceAccessLinkService::class)->urlForExisting($bill)
                 ?? route('invoice.public', $bill->invoice_public_token),
             '',
-            'Thank you for choosing 5 Star New Look Salon.',
+            'Thank you for choosing 5 Star Newlook A/C.',
             'Where every visit becomes an experience.',
         ]);
 

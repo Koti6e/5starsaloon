@@ -18,19 +18,23 @@ class StaffAttendanceTest extends TestCase
         $this->post('/login', [
             'username' => $staff->username,
             'password' => 'password',
-        ])->assertRedirect(route('staff.dashboard', absolute: false));
+        ])->assertRedirect(route('staff.selfie.create', absolute: false));
+        $this->post(route('staff.selfie.store'), $this->validSelfieSubmission())
+            ->assertRedirect(route('staff.dashboard', ['attendance_checkin' => 'saved'], absolute: false));
 
         $attendance = StaffAttendance::query()->where('staff_id', $staff->id)->firstOrFail();
         $this->assertSame(now('Asia/Kolkata')->toDateString(), $attendance->attendance_date->toDateString());
         $this->assertSame('present', $attendance->status);
-        $this->assertSame('automatic_login', $attendance->source);
+        $this->assertSame('selfie_login', $attendance->source);
 
         $this->post('/logout');
 
         $this->post('/login', [
             'username' => $staff->username,
             'password' => 'password',
-        ]);
+        ])->assertRedirect(route('staff.selfie.create', absolute: false));
+        $this->get(route('staff.selfie.create', absolute: false))
+            ->assertRedirect(route('staff.dashboard', absolute: false));
 
         $this->assertSame(1, StaffAttendance::query()->where('staff_id', $staff->id)->count());
     }
@@ -42,13 +46,15 @@ class StaffAttendanceTest extends TestCase
         $this->post('/login', [
             'username' => $staff->username,
             'password' => 'password',
-        ]);
+        ])->assertRedirect(route('staff.selfie.create', absolute: false));
+        $this->post(route('staff.selfie.store'), $this->validSelfieSubmission())
+            ->assertRedirect(route('staff.dashboard', ['attendance_checkin' => 'saved'], absolute: false));
 
         $this->post('/logout')->assertRedirect(route('login', absolute: false));
 
         $attendance = StaffAttendance::query()->where('staff_id', $staff->id)->firstOrFail();
         $this->assertNotNull($attendance->check_out_time);
-        $this->assertSame('automatic_logout', $attendance->source);
+        $this->assertSame('selfie_login', $attendance->source);
     }
 
     public function test_admin_login_does_not_mark_staff_attendance(): void

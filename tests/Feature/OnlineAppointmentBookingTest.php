@@ -231,7 +231,7 @@ class OnlineAppointmentBookingTest extends TestCase
         $appointment = Appointment::query()->firstOrFail();
         $staff = User::factory()->create(['role' => 'staff', 'status' => 'active', 'must_change_password' => false]);
 
-        $this->actingAs($staff)->post(route('staff.billing.store'), [
+        $this->actingAsStaffWithSelfie($staff)->post(route('staff.billing.store'), [
             'appointment_id' => $appointment->id,
             'customer_mobile' => $appointment->customer->mobile,
             'customer_name' => $appointment->customer->name,
@@ -244,9 +244,9 @@ class OnlineAppointmentBookingTest extends TestCase
         $bill = $appointment->bills()->firstOrFail();
         $this->assertSame('15.00', $bill->discount_amount);
         $this->assertSame('135.00', $bill->grand_total);
-        $this->actingAs($staff)->get(route('staff.billing.show', $bill))
+        $this->actingAsStaffWithSelfie($staff)->get(route('staff.billing.show', $bill))
             ->assertOk()->assertSee('Online Booking Discount (10%)')->assertSee('₹135');
-        $this->actingAs($staff)->get(route('staff.billing.pdf', $bill))
+        $this->actingAsStaffWithSelfie($staff)->get(route('staff.billing.pdf', $bill))
             ->assertOk()->assertHeader('content-type', 'application/pdf');
     }
 
@@ -261,7 +261,7 @@ class OnlineAppointmentBookingTest extends TestCase
             'service_id' => $service->id, 'service_name_snapshot' => $service->name, 'unit_price' => '500.00', 'duration_minutes' => 30,
         ]);
         $staff = User::factory()->create(['role' => 'staff', 'status' => 'active', 'must_change_password' => false]);
-        $this->actingAs($staff)->post(route('staff.billing.store'), [
+        $this->actingAsStaffWithSelfie($staff)->post(route('staff.billing.store'), [
             'appointment_id' => $appointment->id,
             'customer_mobile' => $appointment->customer->mobile,
             'customer_name' => $appointment->customer->name,

@@ -1,4 +1,4 @@
-<x-layouts.public :settings="$settings" title="5 Star New Look Salon in Vandalur, Chennai" description="Explore hair, skin, grooming and salon services at 5 Star New Look A/C in Vandalur, Chennai. Browse services and book an appointment online.">
+<x-layouts.public :settings="$settings" title="5 Star Newlook A/C in Vandalur, Chennai" description="Explore hair, skin, grooming and salon services at 5 Star Newlook A/C in Vandalur, Chennai. Browse services and book an appointment online.">
     <!-- Hero Section -->
     <section class="relative min-h-[calc(100vh-72px)] overflow-hidden" data-hero>
         <img
@@ -15,14 +15,14 @@
             <div class="max-w-3xl">
                 <img
                     src="{{ asset('images/brand/logo-mark.webp') }}"
-                    alt="5 Star New Look A/C logo mark"
+                    alt="5 Star Newlook A/C logo mark"
                     width="256"
                     height="256"
                     class="mb-6 h-24 w-24 rounded-full object-contain"
                 >
                 <p class="text-sm font-semibold uppercase tracking-wider text-[#f4d27a]">Premier Salon, Hair & Spa Experience</p>
                 <h1 class="mt-4 font-serif text-4xl font-bold leading-tight text-[#fff9ea] sm:text-6xl">
-                    Define Your Look. Elevate Your Confidence.
+                    Hair &amp; Beauty Salon in Vandalur, Chennai
                 </h1>
                 <p class="mt-6 max-w-2xl text-lg leading-relaxed text-[#eadfca]">
                     Explore professional hair styling, facial care, massage treatments, and grooming, delivered with care and attention to your personal style.
@@ -307,7 +307,7 @@
                     <span class="inline-block text-xs font-semibold uppercase tracking-wider text-[#c8a24a]">Visit Us</span>
                     <h2 class="mt-2 font-serif text-4xl text-[#f4d27a]">Confidence Begins with the Right Care</h2>
                     <p class="mt-5 text-lg leading-relaxed text-[#d8c8a3]">
-                        At 5 Star New Look A/C, every service is approached with care, attention to hygiene, and respect for your personal style. Visit for a welcoming salon experience.
+                        At 5 Star Newlook A/C, every service is approached with care, attention to hygiene, and respect for your personal style. Visit for a welcoming salon experience.
                     </p>
                     <a href="{{ route('about') }}" class="mt-8 inline-flex items-center gap-2 rounded-md border border-[#c8a24a]/40 px-8 py-4 font-semibold text-[#f8efd8] transition-colors hover:bg-white/5">
                         Discover Our Story

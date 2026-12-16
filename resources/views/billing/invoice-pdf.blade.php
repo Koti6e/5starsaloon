@@ -52,9 +52,9 @@
 
 <div class="top">
     @if ($logoDataUri)
-        <img class="logo" src="{{ $logoDataUri }}" alt="5 Star New Look Salon logo">
+        <img class="logo" src="{{ $logoDataUri }}" alt="5 Star Newlook A/C logo">
     @endif
-    <h1 class="brand">5 Star New Look Salon</h1>
+    <h1 class="brand">5 Star Newlook A/C</h1>
     <div class="tagline">Look Good. Feel Great. Be Confident.</div>
     <div class="muted">{{ $settings['address'] ?? '' }}</div>
     <div class="muted">{{ $phone }}</div>
@@ -133,12 +133,12 @@
 
 <div class="footer">
     <div class="signature">
-        <div class="signature-name">5 Star New Look</div>
+        <div class="signature-name">5 Star Newlook A/C</div>
         <div class="label">Authorised Signature</div>
         <div class="muted small" style="margin-top: 8px;">This is a system-generated invoice. No handwritten signature required.</div>
     </div>
     <div style="margin-right: 245px;">
-        <div class="thanks">Thank you for choosing 5 Star New Look Salon</div>
+        <div class="thanks">Thank you for choosing 5 Star Newlook A/C</div>
         <div class="muted">We appreciate your visit. Follow us for latest offers.</div>
         <div class="muted" style="margin-top: 8px;">
             @if ($phone) Phone: {{ $phone }} @endif

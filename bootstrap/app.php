@@ -19,13 +19,9 @@ return Application::configure(basePath: dirname(__DIR__))
     health: '/up',
 )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Trust only the local reverse proxy's scheme header; do not trust forwarded host/IP.
-        $trustedProxies = array_values(array_filter(array_map(
-            'trim',
-            explode(',', env('TRUSTED_PROXIES', '127.0.0.1,::1,172.18.0.1')),
-        )));
+        // Trust only the local reverse proxy. Do not trust forwarded host or arbitrary client IP headers.
         $middleware->trustProxies(
-            at: $trustedProxies,
+            at: '127.0.0.1,::1',
             headers: Request::HEADER_X_FORWARDED_PROTO,
         );
 

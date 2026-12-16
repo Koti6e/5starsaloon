@@ -3,8 +3,15 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        SOURCE_REVISION: ${SOURCE_REVISION:-unknown}
     image: salonos-app:${SALONOS_IMAGE_TAG:-local}
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "14"
     env_file:
       - .env.docker
     ports:

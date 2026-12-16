@@ -1,8 +1,8 @@
 {
   "id": "/?app=customer",
-  "name": "5 Star New Look Salon",
-  "short_name": "5 Star Salon",
-  "description": "Book salon services and explore 5 Star New Look Salon.",
+  "name": "5 Star Newlook A/C",
+  "short_name": "5 Star Newlook A/C",
+  "description": "Book salon services and explore 5 Star Newlook A/C.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

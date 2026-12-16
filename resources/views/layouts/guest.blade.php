@@ -23,7 +23,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title>{{ config('app.name', '5 Star New Look Salon') }}</title>
+        <title>{{ config('branding.name') }}</title>
         <link rel="icon" href="{{ asset('favicon.ico') }}">
         @if ($isLogin)
             <link rel="manifest" href="{{ asset('staff.webmanifest') }}">
@@ -260,7 +260,7 @@
                 <main class="relative z-10 flex flex-1 items-center justify-center py-4 sm:py-8">
                     <div class="w-full max-w-[35rem]">
                         <a href="/" class="auth-emblem relative z-10 mx-auto -mb-14 flex h-32 w-32 items-center justify-center rounded-full bg-black/76 p-3 backdrop-blur-md sm:-mb-16 sm:h-40 sm:w-40">
-                            <img src="{{ asset('images/brand/logo-mark.webp') }}" alt="5 Star New Look Salon logo" class="h-full w-full rounded-full object-contain">
+                            <img src="{{ asset('images/brand/logo-mark.webp') }}" alt="5 Star Newlook A/C logo" class="h-full w-full rounded-full object-contain">
                         </a>
 
                         <section class="auth-card rounded-[2rem] border px-6 pb-7 pt-20 backdrop-blur-2xl sm:px-10 sm:pb-9 sm:pt-24">
@@ -270,7 +270,7 @@
                 </main>
 
                 <footer class="relative z-10 flex flex-col gap-3 pb-[env(safe-area-inset-bottom)] text-xs text-white/62 sm:flex-row sm:items-center sm:justify-between">
-                    <p>&copy; {{ now('Asia/Kolkata')->year }} 5 Star New Look Salon. All rights reserved.</p>
+                    <p>&copy; {{ now('Asia/Kolkata')->year }} 5 Star Newlook A/C. All rights reserved.</p>
                     <p class="inline-flex items-center gap-2 text-[var(--auth-primary-strong)]">
                         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <path d="M12 3 5 6v5c0 4.5 2.9 8.5 7 10 4.1-1.5 7-5.5 7-10V6l-7-3Z"/>
@@ -288,7 +288,7 @@
                 <div class="fixed right-4 top-4"><x-theme-toggle /></div>
                 <div class="mb-8 text-center">
                     <a href="/">
-                        <img src="{{ asset('images/brand/logo-full.webp') }}" alt="5 Star New Look Salon logo" class="mx-auto h-36 w-auto object-contain">
+                        <img src="{{ asset('images/brand/logo-full.webp') }}" alt="5 Star Newlook A/C logo" class="mx-auto h-36 w-auto object-contain">
                     </a>
                 </div>
 

@@ -1,4 +1,4 @@
-<x-layouts.public :settings="$settings" title="Book a Salon Appointment | 5 Star New Look A/C" description="Choose a salon service and request an appointment at 5 Star New Look A/C.">
+<x-layouts.public :settings="$settings" title="Book a Salon Appointment | 5 Star Newlook A/C" description="Choose a salon service and request an appointment at 5 Star Newlook A/C.">
     <section class="bg-[#0d0b08] px-4 py-12 sm:px-6 lg:px-8">
         <div class="mx-auto max-w-4xl">
             <h1 class="font-serif text-4xl text-[#f4d27a]">Book Appointment</h1>
@@ -126,7 +126,7 @@
                 <div class="sm:col-span-2">
                     <label class="flex items-start gap-3 text-sm text-[#d8c8a3]">
                         <input type="checkbox" name="consent" value="1" @checked(old('consent')) class="mt-1 rounded border-[#c8a24a]/40 bg-black text-[#d5a93b] focus:ring-[#d5a93b]" required>
-                        <span>I agree to be contacted by 5 Star New Look Salon regarding this appointment booking.</span>
+                        <span>I agree to be contacted by 5 Star Newlook A/C regarding this appointment booking.</span>
                     </label>
                     @error('consent')
                         <p class="mt-1 text-xs text-red-400">{{ $message }}</p>

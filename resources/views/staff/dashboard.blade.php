@@ -30,7 +30,7 @@
                     <div>
                         <p class="text-xs font-semibold uppercase tracking-[0.24em] text-[#c8a24a]">ELITE BILLING DESK</p>
                         <h2 class="mt-2 font-serif text-3xl text-[#fff9ea]">{{ auth()->user()->name }}</h2>
-                        <p class="mt-3 max-w-2xl text-[#d8c8a3]">Welcome back to 5 Star New Look Salon.</p>
+                        <p class="mt-3 max-w-2xl text-[#d8c8a3]">Welcome back to 5 Star Newlook A/C.</p>
                         <p class="mt-1 max-w-2xl text-[#d8c8a3]">Have a wonderful working day!</p>
                         <a href="{{ route('staff.billing.create') }}" class="mt-6 inline-flex rounded-md bg-[#d5a93b] px-5 py-3 text-sm font-bold uppercase tracking-[0.18em] text-black">Create New Bill</a>
                     </div>

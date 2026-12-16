@@ -15,9 +15,9 @@
 
     <div class="flex flex-col gap-5 border-b {{ $printMode ? 'border-gray-200' : 'border-[#c8a24a]/20' }} pb-5 pr-20 sm:flex-row sm:items-start sm:justify-between">
         <div class="flex items-center gap-4">
-            <img src="{{ $printMode && isset($logoDataUri) && $logoDataUri ? $logoDataUri : asset('images/brand/logo-small.webp') }}" alt="5 Star New Look Salon logo" class="h-16 w-16 rounded-full object-contain ring-1 {{ $printMode ? 'ring-gray-200' : 'ring-[#c8a24a]/25' }}">
+            <img src="{{ $printMode && isset($logoDataUri) && $logoDataUri ? $logoDataUri : asset('images/brand/logo-small.webp') }}" alt="5 Star Newlook A/C logo" class="h-16 w-16 rounded-full object-contain ring-1 {{ $printMode ? 'ring-gray-200' : 'ring-[#c8a24a]/25' }}">
             <div>
-                <h2 class="font-serif text-2xl {{ $printMode ? 'text-[#8a6616]' : 'text-[#f4d27a]' }}">5 Star New Look Salon</h2>
+                <h2 class="font-serif text-2xl {{ $printMode ? 'text-[#8a6616]' : 'text-[#f4d27a]' }}">5 Star Newlook A/C</h2>
                 <p class="{{ $printMode ? 'text-gray-600' : 'text-[#d8c8a3]' }}">Look Good. Feel Great. Be Confident.</p>
                 <p class="mt-1 max-w-md text-sm {{ $printMode ? 'text-gray-600' : 'text-[#a89567]' }}">{{ $settings['address'] ?? '' }}</p>
             </div>
@@ -94,7 +94,7 @@
 
     <div class="mt-8 grid gap-5 border-t {{ $printMode ? 'border-gray-200' : 'border-[#c8a24a]/15' }} pt-5 sm:grid-cols-[minmax(0,1fr)_240px]">
         <div class="text-sm {{ $printMode ? 'text-gray-600' : 'text-[#d8c8a3]' }}">
-            <p class="font-serif text-lg {{ $printMode ? 'text-[#8a6616]' : 'text-[#f4d27a]' }}">Thank you for choosing 5 Star New Look Salon</p>
+            <p class="font-serif text-lg {{ $printMode ? 'text-[#8a6616]' : 'text-[#f4d27a]' }}">Thank you for choosing 5 Star Newlook A/C</p>
             <p class="mt-1">We appreciate your visit. Follow us for latest offers.</p>
             <p class="mt-3">
                 @if ($phone) Phone: {{ $phone }} @endif
@@ -106,7 +106,7 @@
             @endif
         </div>
         <div class="text-left sm:text-right">
-            <div class="font-serif text-2xl {{ $printMode ? 'text-[#8a6616]' : 'text-[#f4d27a]' }}">5 Star New Look</div>
+            <div class="font-serif text-2xl {{ $printMode ? 'text-[#8a6616]' : 'text-[#f4d27a]' }}">5 Star Newlook A/C</div>
             <p class="mt-1 text-xs font-semibold uppercase {{ $printMode ? 'text-gray-500' : 'text-[#a89567]' }}">Authorised Signature</p>
             <p class="mt-3 text-xs {{ $printMode ? 'text-gray-500' : 'text-[#a89567]' }}">This is a system-generated invoice. No handwritten signature required.</p>
         </div>

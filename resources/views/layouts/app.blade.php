@@ -6,7 +6,7 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <meta name="robots" content="noindex,nofollow,noarchive">
 
-        <title>{{ config('app.name', '5 Star New Look Salon') }}</title>
+        <title>{{ config('branding.name') }}</title>
         <link rel="icon" href="{{ asset('favicon.ico') }}">
         <link rel="apple-touch-icon" href="{{ asset('images/brand/5-star-new-look-salon-logo.png') }}">
         <meta name="apple-mobile-web-app-capable" content="yes">

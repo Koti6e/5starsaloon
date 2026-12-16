@@ -22,6 +22,7 @@ use App\Http\Controllers\PushDeviceController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
 use App\Http\Controllers\Staff\SelfieAttendanceController;
+use App\Http\Middleware\LogSitemapRequest;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -50,7 +51,7 @@ Route::get('/firebase-messaging-sw.js', function () {
         ."const messaging = firebase.messaging();\n"
         ."messaging.onBackgroundMessage((payload) => {\n"
         ."  const data = payload.data || {};\n"
-        ."  self.registration.showNotification(data.title || '5 Star New Look Salon', {\n"
+        ."  self.registration.showNotification(data.title || '5 Star Newlook A/C', {\n"
         ."    body: data.body || '',\n"
         ."    icon: '/images/brand/logo-small.webp',\n"
         ."    data: { url: data.url || '/' }\n"
@@ -87,6 +88,7 @@ Route::get('/privacy-policy', function () {
     ]);
 })->name('privacy-policy');
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])
+    ->middleware(LogSitemapRequest::class)
     ->withoutMiddleware([StartSession::class, AddQueuedCookiesToResponse::class, ShareErrorsFromSession::class, PreventRequestForgery::class])
     ->name('sitemap');
 Route::get('/sitemap-services-{page}.xml', [SitemapController::class, 'services'])
