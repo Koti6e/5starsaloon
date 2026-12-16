@@ -15,9 +15,6 @@ RUN npm run build
 
 FROM php:8.3-fpm-bookworm
 
-ARG SOURCE_REVISION=unknown
-LABEL org.opencontainers.image.revision="${SOURCE_REVISION}"
-
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         default-mysql-client \
@@ -48,6 +45,9 @@ RUN chmod +x /usr/local/bin/salonos-entrypoint \
     && mkdir -p /var/www/html/storage/app/public /var/www/html/storage/framework/cache /var/www/html/storage/framework/sessions /var/www/html/storage/framework/views /var/www/html/bootstrap/cache \
         /var/www/html/public/images/services /var/www/html/public/images/settings \
     && chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache /var/www/html/public/images/services /var/www/html/public/images/settings /var/lib/nginx /var/log/nginx /run
+
+ARG SOURCE_REVISION=unknown
+LABEL org.opencontainers.image.revision="${SOURCE_REVISION}"
 
 EXPOSE 8080
 
